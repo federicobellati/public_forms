@@ -1,0 +1,1493 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAP Deployment · CNR ISMAR</title>
+<script src="https://unpkg.com/n3@2.13.12/browser/n3.min.js" defer></script>
+<style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --line: #dbe3ef;
+      --brand: #075985;
+      --brand2: #0891b2;
+      --ok: #047857;
+      --ok-bg: #ecfdf5;
+      --warn: #92400e;
+      --warn-bg: #fffbeb;
+      --err: #b91c1c;
+      --err-bg: #fef2f2;
+      --code: #0f172a;
+      --code-bg: #eef2f7;
+      --focus: #22d3ee;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .wrap { max-width: 1600px; margin: 0 auto; padding: 28px 18px 48px; overflow-wrap: anywhere; }
+    .hero {
+      border-radius: 28px;
+      padding: 28px;
+      color: white;
+      background: linear-gradient(135deg, #0f172a 0%, #164e63 55%, #155e75 100%);
+      box-shadow: 0 18px 40px rgba(15, 23, 42, .18);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 20px;
+      align-items: end;
+    }
+    h1 { margin: 0 0 8px; font-size: clamp(28px, 4vw, 44px); letter-spacing: -.035em; }
+    h2 { margin: 0; font-size: 22px; }
+    h3 { margin: 0 0 10px; font-size: 16px; }
+    p { line-height: 1.55; }
+    .badges { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .badge { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 5px 10px; font-size: 12px; font-weight: 750; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22); }
+    .badge.primary { background: #67e8f9; color: #083344; border-color: transparent; }
+    .statusGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 150px)); gap: 10px; }
+    .statusBox { border-radius: 18px; padding: 14px; background: rgba(255,255,255,.12); }
+    .statusBox span { display: block; color: #cbd5e1; font-size: 12px; }
+    .statusBox strong { display: block; margin-top: 3px; }
+    .card { margin-top: 20px; border-radius: 24px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 2px 10px rgba(15, 23, 42, .045); }
+    .cardContent { padding: 20px; }
+    .grid { display: grid; gap: 16px; }
+    .grid > *, .hero > *, .inline > *, .btnRow > * { min-width: 0; }
+    .shapeGrid { grid-template-columns: minmax(0, 1fr) 200px 180px; align-items: start; }
+    .mainGrid { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); align-items: start; }
+    .two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .field { display: grid; gap: 6px; align-content: start; }
+    .fieldNotes { display: grid; gap: 6px; }
+    /* Shared rows keep labels, controls and notes aligned independently of text length. */
+    @supports (grid-template-rows: subgrid) {
+      .two > .field, .three > .field, .shapeGrid > .field {
+        grid-row: span 3;
+        grid-template-rows: subgrid;
+        align-items: start;
+      }
+      .shapeGrid > button { grid-column: 3; grid-row: 2; }
+    }
+    label { font-weight: 720; font-size: 14px; }
+    input, textarea, select {
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 13px;
+      padding: 11px 12px;
+      font: inherit;
+      background: white;
+      color: var(--text);
+      outline: none;
+    }
+    textarea { resize: vertical; min-height: 100px; }
+    input:focus, textarea:focus { border-color: var(--focus); box-shadow: 0 0 0 3px rgba(34, 211, 238, .22); }
+    input[readonly] { background: #f1f5f9; }
+    .help { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; }
+    .wktBox { border-radius: 16px; background: var(--code-bg); color: var(--code); padding: 12px; font-size: 12px; overflow-x: auto; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; background: #e2e8f0; padding: 5px; border-radius: 18px; width: fit-content; max-width: 100%; }
+    .tabBtn { border: 0; background: transparent; border-radius: 14px; padding: 10px 18px; cursor: pointer; font-weight: 750; color: #334155; }
+    .tabBtn.active { background: white; color: #0f172a; box-shadow: 0 1px 4px rgba(15, 23, 42, .12); }
+    .btnRow { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    button, .fileBtn {
+      border: 0;
+      border-radius: 15px;
+      padding: 11px 15px;
+      font: inherit;
+      font-weight: 760;
+      cursor: pointer;
+      background: var(--brand);
+      color: white;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    button.secondary, .fileBtn { background: white; color: #0f172a; border: 1px solid #cbd5e1; }
+    button.ghost { background: #e0f2fe; color: #075985; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    button[hidden] { display: none; }
+    .fileBtn input { display: none; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .alert { border-radius: 18px; padding: 15px; border: 1px solid; }
+    .alert.ok { color: var(--ok); background: var(--ok-bg); border-color: #a7f3d0; }
+    .alert.warn { color: var(--warn); background: var(--warn-bg); border-color: #fde68a; }
+    .alert.err { color: var(--err); background: var(--err-bg); border-color: #fecaca; }
+    ul { margin: 8px 0 0; padding-left: 22px; }
+    li { margin: 5px 0; }
+    .turtleArea { min-height: 560px; white-space: pre; overflow: auto; font-size: 12px; line-height: 1.45; }
+    .smallStatus { color: var(--muted); margin-top: 10px; font-size: 13px; }
+    .inline { display: flex; gap: 8px; align-items: center; }
+    .grow { flex: 1 1 0; }
+    #regenBtn { flex-shrink: 0; }
+    .sectionNote { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+    .sourceBox { border-radius: 18px; background: #f8fafc; border: 1px dashed #cbd5e1; padding: 14px; }
+    .fixedMetadata label { color: #5b6470; }
+    .fixedMetadata input[readonly], .fixedMetadata textarea[readonly] {
+      background: #f1f3f5; color: #5b6470; border-color: #d1d5db;
+    }
+    .fixedMetadata textarea { min-height: 110px; }
+    @media (max-width: 1100px) { .mainGrid { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 900px) {
+      .hero, .shapeGrid, .two, .three { grid-template-columns: minmax(0, 1fr); }
+      .two > .field, .three > .field, .shapeGrid > .field { grid-row: auto; grid-template-rows: none; }
+      .shapeGrid > button { grid-column: auto; grid-row: auto; }
+      .statusGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .tabs { width: 100%; }
+      .tabBtn { flex: 1; }
+    }
+    @media (max-width: 900px) { .tabBtn { padding: 10px; white-space: nowrap; } }
+
+    .propertyBlock { padding-top: 16px; border-top: 1px solid var(--line); gap: 10px; }
+    .propertyBlock h3 { margin: 0; }
+    .propertyBlock > button { justify-self: start; }
+    .valueRow { padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: #f8fafc; gap: 8px; }
+    .valueRow label { font-size: 12px; color: #475569; }
+    .valueRow .inline { flex-wrap: wrap; }
+    .valueRow .grow { flex-basis: 220px; }
+    .valueRow textarea { flex-basis: 100%; }
+    .languageInput { width: 80px; }
+    .precisionInput { width: 100%; }
+    .checkLabel { display: flex; align-items: start; gap: 8px; line-height: 1.5; }
+    .checkLabel input { width: auto; margin-top: 3px; }
+    .textLink { padding: 0; border-radius: 0; color: var(--brand); background: none; text-decoration: underline; font-weight: 500; }
+    [aria-invalid=true] { border-color: var(--err); }
+    button:focus-visible, select:focus-visible, input[type=file]:focus-visible, .fileBtn:focus-within { outline: 3px solid var(--focus); outline-offset: 3px; }
+    .fileBtn input { display: block; position: absolute; width: 1px; height: 1px; opacity: 0; padding: 0; }
+  
+    .mainGrid{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)}
+    .wide,.block,.fixed-publisher{grid-column:1/-1}
+    .block{border-top:1px solid var(--line);padding-top:16px;margin-top:2px;gap:10px}
+    .block-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+    .block-head label{font-size:16px}
+    .block-fields{padding:12px;border:1px solid var(--line);border-radius:16px;background:#f8fafc}
+    .mode-row{display:grid;grid-template-columns:100px minmax(0,1fr);gap:8px}
+    .component{padding:18px;border:1px solid var(--line);border-radius:20px;background:#fff;align-content:start}
+    .component-title{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:12px}
+    .component-title h3{margin:0}
+    .danger{color:var(--err)!important;font-size:12px}
+    #component-fields{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+    #document-fields{gap:18px}
+    .fixed-publisher{gap:18px}
+    .fixedMetadata input[readonly],.fixedMetadata textarea[readonly]{font-size:13px}
+    #model-fields input[readonly]{background:#f1f3f5;color:#5b6470}
+    .error,.field-error{color:var(--err)}.warning-text{color:var(--warn)}
+    .field-error{font-size:12px;margin:0}
+    .invalid input,.invalid select,.invalid textarea{border-color:var(--err)}
+    #save-state{font-size:12px;color:var(--muted)}
+    .profile-text{margin:10px 0 0;color:var(--muted);font-size:13px;line-height:1.6}
+    .profile-text code{font-size:12px}.profile-text a,.help a{color:var(--brand)}
+    input[type=checkbox]{accent-color:var(--brand);flex-shrink:0}
+    button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+    .two>.field.wide{grid-column:1/-1}
+    .btnRow p{margin:0}
+    [hidden]{display:none!important}
+    footer{color:var(--muted);font-size:12px;margin:24px 0 0;line-height:1.5}
+    @media(max-width:1100px){.mainGrid,#component-fields{grid-template-columns:minmax(0,1fr)}}
+    @media(max-width:900px){.hero{padding:22px}.cardContent{padding:18px}.wrap{padding:18px 12px 32px}.mode-row{grid-template-columns:90px minmax(0,1fr)}.component{padding:14px}.hero .statusGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+    details > summary { cursor: pointer; font-weight: 720; }
+    details > .grid { margin-top: 14px; }
+    #component-fields .component { gap: 14px; }
+    .modelDetails { align-self: start; }
+    .modelDetails > summary { color: var(--brand); font-size: 13px; }
+    .modelDetails > pre { max-height: 300px; white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="hero">
+    <div>
+      <div class="badges"><span class="badge primary">SAP Deployment</span></div>
+      <h1>Single-page form per Deployment RDF</h1>
+      <p>Compila, importa e valida la scheda Turtle di uno strumento installato e dei suoi componenti sensore.</p>
+    </div>
+    <div class="statusGrid">
+      <div class="statusBox"><span>Versione profilo</span><strong id="profile-version"></strong></div>
+      <div class="statusBox"><span>Stato</span><strong id="hero-state">da compilare</strong></div>
+    </div>
+  </header>
+  <section class="card"><div class="cardContent">
+    <h2>Profilo SHACL di riferimento</h2>
+    <p class="profile-text"><button id="profile-download" type="button" class="textLink">Scarica profile.ttl integrato</button> · <code id="profile-iri"></code></p>
+    <p id="status" class="smallStatus" role="status">Caricamento del profilo e della libreria Turtle.</p>
+  </div></section>
+  <div class="tabs" role="tablist" aria-label="Sezioni del form">
+    <button id="tab-form" class="tabBtn active" data-tab="form" type="button" role="tab" aria-controls="panel-form" aria-selected="true">Form</button>
+    <button id="tab-validate" class="tabBtn" data-tab="validate" type="button" role="tab" aria-controls="panel-validate" aria-selected="false" tabindex="-1">Validazione</button>
+    <button id="tab-turtle" class="tabBtn" data-tab="turtle" type="button" role="tab" aria-controls="panel-turtle" aria-selected="false" tabindex="-1">Turtle</button>
+  </div>
+  <section id="panel-form" class="panel active" role="tabpanel" aria-labelledby="tab-form">
+    <form id="deployment-form" novalidate hidden>
+      <div class="grid mainGrid">
+        <section class="card"><div class="cardContent grid">
+          <div><h2>Dati principali</h2><p class="sectionNote">Strumento tipizzato come <code>sosa:Deployment</code>, <code>sosa:System</code> e <code>prov:Entity</code>. I campi segnati con * sono obbligatori.</p></div>
+          <div class="btnRow">
+            <button id="import-record" class="secondary" type="button">Carica Turtle locale</button>
+            <input id="file-input" type="file" accept=".ttl,.txt,text/turtle" hidden>
+            <button id="new-record" class="secondary" type="button">Nuova scheda</button>
+            <button id="restore-draft" class="secondary" type="button" hidden>Ripristina bozza locale</button>
+          </div>
+          <p id="import-status" class="help" role="status">Per caricare dal registro, apri il form con <code>?id=ID_DEL_DEPLOYMENT</code>.</p>
+          <div class="btnRow"><button id="retry-record" class="secondary" type="button" hidden>Riprova caricamento della scheda</button><span id="save-state" role="status"></span></div>
+          <div id="identity" class="grid"></div>
+          <div id="main-fields" class="grid two"></div>
+          <div class="btnRow"><button id="retry-catalogs" type="button" class="secondary" hidden>Riprova registri Fuseki</button></div>
+        </div></section>
+        <section class="card"><div class="cardContent grid">
+          <div><h2>Metadati del documento</h2><p class="sectionNote">I metadati si applicano all’IRI della scheda con suffisso <code>.ttl</code>. I valori fissi sono ricavati dal profilo.</p></div>
+          <div id="document-fields" class="grid"></div>
+        </div></section>
+      </div>
+      <section class="card"><div class="cardContent grid">
+        <div><h2>Componenti sensore</h2><p class="sectionNote">Aggiungi almeno un componente. Puoi usare più volte lo stesso sottosistema del modello, assegnando un IRI distinto a ogni sensore fisico.</p></div>
+        <p id="component-status" class="help" role="status"></p>
+        <div id="component-fields" class="grid"></div>
+        <div class="btnRow"><button id="add-component" class="ghost" type="button">+ Aggiungi componente</button></div>
+      </div></section>
+      <section class="card"><div class="cardContent grid">
+        <h2>Acquisizione e calibrazione</h2>
+        <label class="checkLabel"><input id="enable-download" type="checkbox"> Includi i tre parametri di download</label>
+        <div id="download-fields" class="grid three" hidden></div>
+        <div id="calibration-fields" class="grid two"></div>
+        <div class="btnRow"><button id="validate-form" type="button">Verifica scheda</button><button id="preview" class="secondary" type="button">Apri anteprima Turtle</button></div>
+      </div></section>
+    </form>
+  </section>
+  <section id="panel-validate" class="panel" role="tabpanel" aria-labelledby="tab-validate" hidden><div class="card"><div class="cardContent grid">
+    <h2>Controlli del modulo</h2>
+    <p class="sectionNote">Il browser verifica i vincoli del profilo integrato e consulta Fuseki per i riferimenti ai registri. Il profilo scaricabile può essere usato con un validatore SHACL esterno, includendo nel grafo di validazione le triple di riferimento.</p>
+    <div class="btnRow"><button id="validate" type="button">Ripeti controlli</button></div><div id="validation" aria-live="polite"></div>
+  </div></div></section>
+  <section id="panel-turtle" class="panel" role="tabpanel" aria-labelledby="tab-turtle" hidden><div class="card"><div class="cardContent grid">
+    <div class="inline" style="justify-content:space-between;flex-wrap:wrap"><h2>Turtle generato</h2><div class="btnRow"><button id="copy-turtle" class="secondary" type="button" disabled>Copia Turtle</button><button id="export" type="button" disabled>Scarica .ttl</button></div></div>
+    <label for="turtle-preview" class="help">Anteprima in sola lettura. Copia e download si attivano dopo la validazione. La generazione del Turtle avviene nel browser.</label>
+    <div id="export-warning" class="alert err" hidden>Completa i controlli in Validazione prima di copiare o scaricare il Turtle.</div>
+    <textarea id="turtle-preview" class="turtleArea mono" readonly spellcheck="false"></textarea>
+    <p id="export-status" class="smallStatus" role="status"></p>
+  </div></div></section>
+  <noscript><p class="alert err">Attiva JavaScript per usare il modulo.</p></noscript>
+</main>
+<script type="text/turtle" id="embedded-profile">
+# CNR ISMAR - Common Physical Sensor Application Profile 1.0.0
+# Physical sensor registry entries are explicitly typed as sosa:Deployment, sosa:System and prov:Entity by local profile choice.
+# Administrative metadata describes the separate entity IRI followed by .ttl, following the organization profile.
+# Validate instance data separately from this shapes graph; additional types and properties are allowed.
+# The serial number and persistent identifier each have a maximum count of one. The UUID and local IRI identifier are independent.
+# Official SOSA draft definitions: https://w3c.github.io/sdw-sosa-ssn/ssn/chapters/Common.html
+# SOSA describes sosa:isHostedBy as physical hosting of an Asset by a Platform.
+
+@prefix sensdepreg: <https://w3id.org/cnr-ismar/sensors-deployment-registry/> .
+@prefix sapthing:   <https://w3id.org/cnr-ismar/sap/thing/1.0.0/> .
+@prefix thingshape: <https://w3id.org/cnr-ismar/sap/thing/1.0.0/profile.ttl#> .
+@prefix sosa:       <http://www.w3.org/ns/sosa/> .
+@prefix schema:     <https://schema.org/> .
+@prefix adms:       <http://www.w3.org/ns/adms#> .
+@prefix skos:       <http://www.w3.org/2004/02/skos/core#> .
+@prefix prof:       <http://www.w3.org/ns/dx/prof/> .
+@prefix sh:         <http://www.w3.org/ns/shacl#> .
+@prefix rdf:        <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix dcterms:    <http://purl.org/dc/terms/> .
+@prefix geo:        <http://www.opengis.net/ont/geosparql#> .
+@prefix org:        <http://www.w3.org/ns/org#> .
+@prefix ldes:       <https://w3id.org/ldes#> .
+@prefix rsp:        <http://w3id.org/rsp/spin#> .
+@prefix dcat:       <http://www.w3.org/ns/dcat#> .
+@prefix vcard:      <http://www.w3.org/2006/vcard/ns#> .
+@prefix orcid:      <https://orcid.org/> .
+@prefix prov:       <http://www.w3.org/ns/prov#> .
+@prefix foaf:       <http://xmlns.com/foaf/0.1/> .
+@prefix owl:        <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:        <http://www.w3.org/2001/XMLSchema#> .
+
+# Profile metadata
+sapthing:
+    a prof:Profile ;
+    dcterms:title "CNR ISMAR Semantic Application Profile for Physical Sensors"@en ;
+    dcterms:description "Common application profile for physical sensor instances represented as SOSA Deployments, with separate document-level administrative metadata."@en ;
+    dcterms:identifier "cnr-ismar-sap-thing-1.0.0" ;
+    dcat:version "1.0.0" ;
+    dcterms:issued "2026-11-14"^^xsd:date ;
+    dcterms:publisher [ a prov:Agent, prov:Organization, foaf:Organization ; foaf:name "Istituto di Scienze Marine del Consiglio Nazionale delle Ricerche" ; owl:sameAs <https://ror.org/02hdf6119> ] ;
+    dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
+    dcterms:creator orcid:0009-0000-9657-919X ;
+    dcat:contactPoint [ a vcard:Individual ; vcard:fn "Federico Bellati" ; vcard:hasEmail <mailto:federico.bellati@cnr.it> ] ;
+    dcterms:conformsTo <https://www.w3.org/TR/shacl/> ;
+    dcterms:hasPart thingshape:DeploymentShape, thingshape:MetadataDocumentShape .
+
+# Common physical sensor validation rules
+thingshape:DeploymentShape
+    a sh:NodeShape ;
+    dcterms:isPartOf sapthing: ;
+    sh:name "Physical sensor"@en ;
+    sh:description "A physical sensor registry entry explicitly typed as sosa:Deployment, sosa:System and prov:Entity, with exactly one English title, exactly one English description, exactly one UUID v4 identifier, at most one hosting facility IRI, exactly one serial number, exactly one sensor model IRI from the models registry, at least one component sensor, exactly one owner, and optional persistent identifier, download parameters, and last calibration. Its metadata document has the entity IRI followed by .ttl. Additional types and properties are allowed."@en ;
+    sh:targetClass sosa:Deployment, prov:Entity ;
+    sh:nodeKind sh:IRI ;
+    sh:pattern "^https://w3id[.]org/cnr-ismar/sensors-deployment-registry/[^/?#]+$" ;
+    sh:message "Use an entity IRI following https://w3id.org/cnr-ismar/sensors-deployment-registry/{ID}, with one non-empty local path segment."@en ;
+    sh:property [ sh:path rdf:type ; sh:name "Deployment type"@en ; sh:order 0 ; sh:hasValue sosa:Deployment ; sh:message "The registry entry must be explicitly typed as sosa:Deployment."@en ] ;
+    sh:property [ sh:path rdf:type ; sh:name "Provenance entity type"@en ; sh:order 1 ; sh:hasValue prov:Entity ; sh:message "The physical sensor must be explicitly typed as prov:Entity."@en ] ;
+    sh:property [ sh:path rdf:type ; sh:name "System type"@en ; sh:order 1.5 ; sh:hasValue sosa:System ; sh:message "The physical sensor must be explicitly typed as sosa:System."@en ] ;
+    sh:property [ sh:path dcterms:title ; sh:name "Title"@en ; sh:order 2 ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype rdf:langString ; sh:languageIn ( "en" ) ; sh:minLength 1 ; sh:pattern "\\S" ; sh:message "Provide exactly one non-empty English title using dcterms:title with @en."@en ] ;
+    # UUID v4 lexical format, version and variant follow RFC 9562; randomness and global uniqueness are not validated.
+    sh:property [ sh:path dcterms:identifier ; sh:name "UUID v4 identifier"@en ; sh:order 3 ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$" ; sh:message "Provide exactly one UUID version 4 as an untagged string in the canonical hyphenated format."@en ] ;
+    sh:property [ sh:path dcterms:description ; sh:name "Description"@en ; sh:order 4 ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype rdf:langString ; sh:languageIn ( "en" ) ; sh:minLength 1 ; sh:pattern "\\S" ; sh:message "Provide exactly one non-empty English description using dcterms:description with @en."@en ] ;
+    sh:property [ sh:path sosa:isHostedBy ; sh:name "Hosting facility"@en ; sh:description "Optional IRI of the hosting asset from the CNR ISMAR facilities registry."@en ; sh:order 5 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:class sosa:Asset ; sh:pattern "^https://w3id[.]org/cnr-ismar/facilities-registry/[^/?#]+$" ; sh:message "Provide at most one hosting facility IRI from the CNR ISMAR facilities registry, typed as sosa:Asset in the data graph."@en ] ;
+    sh:property [ sh:path schema:serialNumber ; sh:name "Serial number"@en ; sh:order 6 ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "\\S" ; sh:message "Provide exactly one non-blank serial number as an untagged string."@en ] ;
+    sh:property [ sh:path adms:identifier ; sh:name "Persistent identifier (PID)"@en ; sh:order 7 ; sh:maxCount 1 ; sh:class adms:Identifier ;
+        sh:node [ sh:property [ sh:path skos:notation ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:maxLength 35 ; sh:message "Provide exactly one persistent identifier string of at most 35 characters."@en ] ] ;
+        sh:message "Provide at most one ADMS Identifier with exactly one absolute URI notation."@en ] ;
+    sh:property [ sh:path schema:model ; sh:name "Sensor model"@en ; sh:order 8 ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:pattern "^https://w3id[.]org/cnr-ismar/sensors-models-registry/.+$" ; sh:message "Provide exactly one sensor model IRI from https://w3id.org/cnr-ismar/sensors-models-registry/."@en ] ;
+    sh:property [ sh:path sosa:hasSubSystem ; sh:name "Component sensors"@en ; sh:order 9 ; sh:minCount 1 ; sh:nodeKind sh:IRI ; sh:class sosa:Sensor ;
+        sh:node [
+            sh:property [ sh:path schema:model ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+            sh:property [ sh:path dcterms:spatial ; sh:name "Location"@en ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:class geo:Feature ; sh:message "Provide at most one location IRI identifying a geo:Feature per component sensor."@en ]
+        ] ;
+        sh:message "Provide at least one component sensor, each with an IRI, exactly one model IRI, and valid location references when supplied."@en ] ;
+    sh:property [ sh:path schema:owner ; sh:name "Owner"@en ; sh:description "IRI of the organization that owns the instrument. Supply the organization type from the CNR ISMAR organizations registry in the validation data graph."@en ; sh:order 10 ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:class org:Organization ; sh:pattern "^https://w3id[.]org/cnr-ismar/organizations-registry/[^/?#]+$" ; sh:message "Provide exactly one owner IRI from the CNR ISMAR organizations registry, typed as org:Organization in the data graph."@en ] ;
+    sh:node thingshape:DownloadParametersShape ;
+    sh:property [ sh:path dcterms:relation ; sh:qualifiedValueShape thingshape:CalibrationEventKind ; sh:qualifiedMaxCount 1 ;
+        sh:node [ sh:or ( [ sh:not thingshape:CalibrationEventKind ] thingshape:LastCalibrationShape ) ] ;
+        sh:message "Provide at most one last calibration activity with a date for the instrument."@en ] ;
+    # The web form obtains the selected model's subsystem links from Fuseki and supplies them in the validation data graph.
+    sh:sparql [ a sh:SPARQLConstraint ; sh:message "Each component sensor must have its own IRI and reference a subsystem of the selected instrument model."@en ; sh:select """
+        PREFIX schema: <https://schema.org/>
+        PREFIX sosa: <http://www.w3.org/ns/sosa/>
+        SELECT $this ?path ?value WHERE {
+            $this schema:model ?instrumentModel ; sosa:hasSubSystem ?value .
+            ?value schema:model ?componentModel .
+            BIND(sosa:hasSubSystem AS ?path)
+            FILTER (sameTerm(?value, ?componentModel) || NOT EXISTS {
+                ?instrumentModel (sosa:hasSubSystem|^sosa:isSubSystemOf) ?componentModel .
+            })
+        }
+    """ ] ;
+    # Require the exact instance document in the same data graph, following the organization profile.
+    sh:sparql [ a sh:SPARQLConstraint ; sh:message "The sensor must have a metadata document at its IRI followed by .ttl in the same data graph."@en ; sh:select """
+        PREFIX dcterms: <http://purl.org/dc/terms/>
+        SELECT $this WHERE {
+            FILTER NOT EXISTS {
+                BIND(IRI(CONCAT(STR($this), ".ttl")) AS ?document)
+                ?document dcterms:license ?license .
+            }
+        }
+    """ ] .
+
+# Count candidate nodes before checking the three distinct, well-formed download parameters.
+thingshape:DownloadParametersShape
+    a sh:NodeShape ;
+    sh:or (
+        [ sh:property [ sh:path dcterms:relation ; sh:qualifiedValueShape thingshape:DownloadParameterCandidate ; sh:qualifiedMaxCount 0 ] ]
+        [
+            sh:property [ sh:path dcterms:relation ; sh:qualifiedValueShape thingshape:DownloadParameterCandidate ; sh:qualifiedMaxCount 3 ] ;
+            sh:property [ sh:path dcterms:relation ; sh:qualifiedMinCount 1 ; sh:qualifiedValueShape [
+                sh:class ldes:EventStream ; sh:node thingshape:DownloadParameterNode ;
+                sh:property [ sh:path ldes:pollingInterval ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ] ;
+                sh:property [ sh:path [ sh:alternativePath ( ldes:fullLogDuration rsp:logicalRange ) ] ; sh:maxCount 0 ]
+            ] ] ;
+            sh:property [ sh:path dcterms:relation ; sh:qualifiedMinCount 1 ; sh:qualifiedValueShape [
+                sh:class ldes:RetentionPolicy ; sh:node thingshape:DownloadParameterNode ;
+                sh:property [ sh:path ldes:fullLogDuration ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:duration ] ;
+                sh:property [ sh:path [ sh:alternativePath ( ldes:pollingInterval rsp:logicalRange ) ] ; sh:maxCount 0 ]
+            ] ] ;
+            sh:property [ sh:path dcterms:relation ; sh:qualifiedMinCount 1 ; sh:qualifiedValueShape [
+                sh:class rsp:LogicalWindow ; sh:node thingshape:DownloadParameterNode ;
+                sh:property [ sh:path rsp:logicalRange ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:duration ] ;
+                sh:property [ sh:path [ sh:alternativePath ( ldes:pollingInterval ldes:fullLogDuration ) ] ; sh:maxCount 0 ]
+            ] ]
+        ]
+    ) ;
+    sh:message "Provide all three download parameters together as distinct blank nodes, exactly one of each kind."@en .
+
+thingshape:DownloadParameterCandidate
+    a sh:NodeShape ;
+    sh:or (
+        [ sh:class ldes:EventStream ] [ sh:class ldes:RetentionPolicy ] [ sh:class rsp:LogicalWindow ]
+        [ sh:property [ sh:path [ sh:alternativePath ( ldes:pollingInterval ldes:fullLogDuration rsp:logicalRange ) ] ; sh:minCount 1 ] ]
+    ) .
+
+thingshape:DownloadParameterNode
+    a sh:NodeShape ;
+    sh:nodeKind sh:BlankNode ;
+    sh:xone ( [ sh:class ldes:EventStream ] [ sh:class ldes:RetentionPolicy ] [ sh:class rsp:LogicalWindow ] ) .
+
+thingshape:CalibrationEventKind
+    a sh:NodeShape ;
+    sh:property [ sh:path dcterms:type ; sh:hasValue <http://vocab.nerc.ac.uk/collection/W03/current/W030003/> ] .
+
+thingshape:LastCalibrationShape
+    a sh:NodeShape ;
+    sh:name "Last calibration"@en ;
+    sh:nodeKind sh:BlankNode ;
+    sh:class prov:Activity ;
+    sh:property [ sh:path dcterms:date ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:date ; sh:message "Provide exactly one calendar date for the last calibration."@en ] .
+
+# Common instance-document metadata, preserving the organization profile constraints.
+thingshape:MetadataDocumentShape
+    a sh:NodeShape ;
+    dcterms:isPartOf sapthing: ;
+    sh:name "Metadata document"@en ;
+    sh:description "Administrative metadata about the Turtle document describing one physical sensor, including conformance to this application profile. Its IRI is the sensor registry IRI followed by .ttl. No additional explicit document class or document-to-sensor predicate is required."@en ;
+    sh:targetSubjectsOf dcterms:conformsTo, dcterms:license, dcterms:creator, dcat:contactPoint, dcterms:publisher, dcterms:rights, dcterms:accessRights, dcat:version, dcterms:created, dcterms:modified ;
+    sh:nodeKind sh:IRI ;
+    sh:pattern "^https://w3id[.]org/cnr-ismar/sensors-deployment-registry/[^/?#]+[.]ttl$" ;
+    sh:not [ sh:class sosa:Deployment ] ;
+    sh:message "Administrative metadata must belong to the separate document IRI https://w3id.org/cnr-ismar/sensors-deployment-registry/{ID}.ttl."@en ;
+    sh:property [ sh:path dcterms:license ; sh:name "License"@en ; sh:order 1 ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:hasValue <https://creativecommons.org/licenses/by/4.0/> ; sh:message "The metadata document must have exactly the CC BY 4.0 license IRI."@en ] ;
+    sh:property [ sh:path dcterms:creator ; sh:name "Creator"@en ; sh:order 2 ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:hasValue orcid:0009-0000-9657-919X ; sh:message "The metadata document must have exactly the required Federico Bellati ORCID creator IRI."@en ] ;
+    sh:property [ sh:path dcat:contactPoint ; sh:name "Contact point"@en ; sh:order 3 ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:BlankNodeOrIRI ; sh:node [ a sh:NodeShape ;
+        sh:property [ sh:path rdf:type ; sh:hasValue vcard:Individual ] ;
+        sh:property [ sh:path vcard:fn ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:hasValue "Federico Bellati" ] ;
+        sh:property [ sh:path vcard:hasEmail ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:hasValue <mailto:federico.bellati@cnr.it> ]
+    ] ; sh:message "The metadata document must have exactly one contact point with the required explicit type, name and email."@en ] ;
+    sh:property [ sh:path dcterms:publisher ; sh:name "Publisher"@en ; sh:order 4 ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:BlankNodeOrIRI ; sh:node [ a sh:NodeShape ;
+        sh:property [ sh:path rdf:type ; sh:hasValue prov:Agent ] ;
+        sh:property [ sh:path rdf:type ; sh:hasValue prov:Organization ] ;
+        sh:property [ sh:path rdf:type ; sh:hasValue foaf:Organization ] ;
+        sh:property [ sh:path foaf:name ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:hasValue "Istituto di Scienze Marine del Consiglio Nazionale delle Ricerche" ] ;
+        sh:property [ sh:path owl:sameAs ; sh:minCount 1 ; sh:nodeKind sh:IRI ; sh:hasValue <https://ror.org/02hdf6119> ]
+    ] ; sh:message "The metadata document must have exactly one CNR ISMAR publisher with the required explicit types, official name and ROR link."@en ] ;
+    # The trailing space in this fixed English rights literal is intentional and required.
+    sh:property [ sh:path dcterms:rights ; sh:name "Rights"@en ; sh:order 5 ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype rdf:langString ; sh:languageIn ( "en" ) ; sh:hasValue "The licence (dcterms:license) applies to this metadata record only; "@en ; sh:message "Use exactly the fixed English metadata-only license statement, including its trailing space."@en ] ;
+    sh:property [ sh:path dcterms:accessRights ; sh:name "Access rights"@en ; sh:order 6 ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:hasValue <http://publications.europa.eu/resource/authority/access-right/PUBLIC> ; sh:message "The metadata document must have exactly the PUBLIC access-right IRI."@en ] ;
+    sh:property [ sh:path dcat:version ; sh:name "Document version"@en ; sh:description "The editable version of this metadata document, independent of the application profile version; its initial value is 1.0.0."@en ; sh:order 7 ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ; sh:pattern "\\S" ] ;
+    sh:property [ sh:path dcterms:created ; sh:name "Document creation date"@en ; sh:description "Creation date and time of the sensor instance document, not of the physical sensor or application profile."@en ; sh:order 8 ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
+    sh:property [ sh:path dcterms:modified ; sh:name "Document modification date"@en ; sh:description "Last modification date and time of the sensor instance document, not of the physical sensor or application profile."@en ; sh:order 9 ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
+    sh:property [ sh:path dcterms:conformsTo ; sh:name "Application profile conformance"@en ; sh:order 10 ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:hasValue sapthing: ; sh:message "The metadata document must conform to https://w3id.org/cnr-ismar/sap/thing/1.0.0/."@en ] .
+</script>
+<script>
+
+'use strict';
+(() => {
+  const $ = id => document.getElementById(id);
+  const NS = {
+    sh:'http://www.w3.org/ns/shacl#', rdf:'http://www.w3.org/1999/02/22-rdf-syntax-ns#',
+    rdfs:'http://www.w3.org/2000/01/rdf-schema#', xsd:'http://www.w3.org/2001/XMLSchema#',
+    sosa:'http://www.w3.org/ns/sosa/', schema:'https://schema.org/', dcterms:'http://purl.org/dc/terms/',
+    prov:'http://www.w3.org/ns/prov#', dcat:'http://www.w3.org/ns/dcat#', geo:'http://www.opengis.net/ont/geosparql#',
+    org:'http://www.w3.org/ns/org#', ldes:'https://w3id.org/ldes#', rsp:'http://w3id.org/rsp/spin#',
+    adms:'http://www.w3.org/ns/adms#', skos:'http://www.w3.org/2004/02/skos/core#',
+    sapthing:'https://w3id.org/cnr-ismar/sap/thing/1.0.0/',
+    sensdepreg:'https://w3id.org/cnr-ismar/sensors-deployment-registry/',
+    sensmodreg:'https://w3id.org/cnr-ismar/sensors-models-registry/',
+    orgreg:'https://w3id.org/cnr-ismar/organizations-registry/',
+    facreg:'https://w3id.org/cnr-ismar/facilities-registry/',
+    locreg:'https://w3id.org/cnr-ismar/locations-registry/'
+  };
+  const term = name => {
+    const split = name.indexOf(':');
+    return NS[name.slice(0,split)] + name.slice(split+1);
+  };
+  const type = term('rdf:type'), model = term('schema:model'), relation = term('dcterms:relation');
+  const hasSub = term('sosa:hasSubSystem'), isSub = term('sosa:isSubSystemOf');
+  const deployment = term('sosa:Deployment'), sensor = term('sosa:Sensor');
+  const license = term('dcterms:license'), spatial = term('dcterms:spatial');
+  const calibrationType = 'http://vocab.nerc.ac.uk/collection/W03/current/W030003/';
+  const api = 'https://fuseki.ve.ismar.cnr.it/';
+  const draftKey = 'cnr-ismar:sap-deployment:1';
+  const limit = 2000000;
+  const catalogs = {
+    model: {dataset:'sensmodreg', title:'Modelli', classes:[term('schema:ProductModel'),'http://schema.org/ProductModel']},
+    owner: {dataset:'orgreg', title:'Organizzazioni', classes:[term('org:Organization')]},
+    facility: {dataset:'facreg', title:'Strutture', classes:[term('sosa:Asset')]},
+    location: {dataset:'locreg', title:'Posizioni', classes:[term('geo:Feature')]}
+  };
+  const mainFields = [
+    {key:'title', path:'dcterms:title', label:'Titolo (@en)'},
+    {key:'uuid', path:'dcterms:identifier', label:'UUID v4', readonly:true},
+    {key:'description', path:'dcterms:description', label:'Descrizione (@en)', control:'textarea', wide:true},
+    {key:'serial', path:'schema:serialNumber', label:'Numero di serie'},
+    {key:'pid', path:'adms:identifier', label:'Identificatore persistente (PID)'},
+    {key:'model', path:'schema:model', label:'Modello dello strumento', catalog:'model', wide:true},
+    {key:'owner', path:'schema:owner', label:'Organizzazione proprietaria', catalog:'owner'},
+    {key:'facility', path:'sosa:isHostedBy', label:'Struttura ospitante', catalog:'facility'}
+  ];
+  const dates = [
+    {key:'version', path:'dcat:version', label:'Versione del documento'},
+    {key:'created', path:'dcterms:created', label:'Creazione', placeholder:'2026-11-29T09:00:00Z'},
+    {key:'modified', path:'dcterms:modified', label:'Ultima modifica', placeholder:'2026-11-29T09:00:00Z'}
+  ];
+  const downloadFields = [
+    {key:'polling', path:'ldes:pollingInterval', type:'ldes:EventStream', label:'Intervallo tra tentativi (secondi)', placeholder:'300', note:'Numero intero.'},
+    {key:'history', path:'ldes:fullLogDuration', type:'ldes:RetentionPolicy', label:'Massimo storico recuperabile', placeholder:'P7D', note:'Durata XML Schema, per esempio P7D per sette giorni.'},
+    {key:'window', path:'rsp:logicalRange', type:'rsp:LogicalWindow', label:'Finestra temporale della richiesta', placeholder:'PT15M', note:'Durata rispetto al momento della richiesta, per esempio PT15M per 15 minuti.'}
+  ];
+  let N, profile, profileText, deploymentShape, metadataShape, locationShape, pidShape, record;
+  let subcatalog = {model:'', state:'idle', items:new Map()}, dirty = false, importRevision = 0, previewRevision = 0;
+  let exportText = '';
+  const now = () => new Date().toISOString();
+  const safeSegment = value => !!value && /^[^/\\?#<>"{}|^`\s\u0000-\u001f\u007f]+$/u.test(value) && !/%(?![0-9a-f]{2})/iu.test(value);
+  const safeIri = value => /^[a-z][a-z0-9+.-]*:[^<>"{}|^`\\\s\u0000-\u001f\u007f]+$/iu.test(value);
+  const iri = value => N.namedNode(value);
+  const qs = (store, subject, predicate, object) => store.getQuads(subject, predicate ? iri(predicate) : null, object, null);
+  const vals = (store, subject, predicate) => store.getObjects(subject, iri(predicate), null);
+  const sh = (node, suffix) => node ? vals(profile, node, NS.sh+suffix) : [];
+  const first = (node, suffix) => sh(node,suffix)[0];
+  const property = (node,path) => sh(node,'property').find(p => first(p,'path')?.value === path);
+  const short = value => {
+    const entry = Object.entries(NS).find(([,prefix]) => value.startsWith(prefix));
+    return entry ? entry[0]+':'+value.slice(entry[1].length) : value;
+  };
+  const localLabel = value => value.split(/[/#]/).filter(Boolean).at(-1) || value;
+  const freshUUID = () => {
+    if (crypto.randomUUID) return crypto.randomUUID();
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    bytes[6] = bytes[6] & 15 | 64;
+    bytes[8] = bytes[8] & 63 | 128;
+    const hex = [...bytes].map(byte => byte.toString(16).padStart(2,'0')).join('');
+    return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
+  };
+  const component = number => ({number, id:'', model:'', location:'', source:null});
+  function fresh() {
+    const time = now();
+    return {id:'', uuid:freshUUID(), title:'', description:'', serial:'', pid:'', model:'', owner:'', facility:'',
+      version:'1.0.0', created:time, modified:time, calibration:'', withDownload:false, polling:'', history:'', window:'',
+      components:[component(1)], nextComponent:2, sourceRoot:null, sourceDocument:null, nodes:{}};
+  }
+  function rdfList(head) {
+    const items = [], seen = new Set();
+    for (let node = head; node?.value !== term('rdf:nil'); node = vals(profile, node, term('rdf:rest'))[0]) {
+      if (!node || seen.has(node.id)) throw Error('Lista RDF non valida nel profilo.');
+      seen.add(node.id);
+      items.push(vals(profile, node, term('rdf:first'))[0]);
+    }
+    return items;
+  }
+  function pathValues(graph, focus, path) {
+    if (path.termType === 'NamedNode') return vals(graph, focus, path.value);
+    const head = first(path,'alternativePath');
+    if (!head) throw Error('Percorso SHACL non gestito.');
+    return [...new Map(rdfList(head).flatMap(part => pathValues(graph,focus,part)).map(value => [value.id,value])).values()];
+  }
+  function isClass(graph, subject, cls) {
+    const queue = vals(graph, subject, type), seen = new Set();
+    for (const current of queue) {
+      if (current.equals(cls)) return true;
+      if (!seen.has(current.id)) {
+        seen.add(current.id);
+        queue.push(...vals(graph,current,term('rdfs:subClassOf')));
+      }
+    }
+    return false;
+  }
+  function validCalendar(value, dateTime) {
+    const date = '(-?\\d{4,})-(\\d{2})-(\\d{2})';
+    const clock = dateTime ? 'T(\\d{2}):(\\d{2}):(\\d{2})(\\.\\d+)?' : '';
+    const match = new RegExp('^'+date+clock+'(Z|[+-]\\d{2}:\\d{2})?$','u').exec(value);
+    if (!match) return false;
+    const year = BigInt(match[1]), month = Number(match[2]), day = Number(match[3]);
+    const leap = year % 4n === 0n && (year % 100n !== 0n || year % 400n === 0n);
+    const days = [31,leap?29:28,31,30,31,30,31,31,30,31,30,31];
+    const zone = match[dateTime ? 8 : 4];
+    if (zone && zone !== 'Z') {
+      const [hours, minutes] = zone.slice(1).split(':').map(Number);
+      if (hours > 14 || minutes > 59 || hours === 14 && minutes !== 0) return false;
+    }
+    if (dateTime) {
+      const [hours, minutes, seconds, fraction] = match.slice(4,8).map(Number);
+      if (hours > 24 || minutes > 59 || seconds > 59 || hours === 24 && (minutes || seconds || fraction)) return false;
+    }
+    return year !== 0n && month >= 1 && month <= 12 && day >= 1 && day <= days[month-1];
+  }
+  function datatypeFits(value, typeIri) {
+    if (value.termType !== 'Literal' || value.datatype.value !== typeIri) return false;
+    const lexical = value.value.trim();
+    switch (short(typeIri)) {
+      case 'rdf:langString': return !!value.language;
+      case 'xsd:string': return true;
+      case 'xsd:integer': return /^[+-]?\d+$/u.test(lexical);
+      case 'xsd:date': return validCalendar(lexical,false);
+      case 'xsd:dateTime': return validCalendar(lexical,true);
+      case 'xsd:duration': return /^-?P(?=\d|T\d)(?:\d+Y)?(?:\d+M)?(?:\d+D)?(?:T(?=\d)(?:\d+H)?(?:\d+M)?(?:\d+(?:\.\d+)?S)?)?$/u.test(lexical);
+      default: throw Error('Datatype SHACL non gestito: '+typeIri);
+    }
+  }
+  function checkShape(graph, shape, focus) {
+    const issues = [];
+    const path = first(shape,'path');
+    const values = path ? pathValues(graph,focus,path) : [focus];
+    const name = path?.termType === 'NamedNode' ? short(path.value) : focus.value;
+    const add = (detail, value = focus) => issues.push({subject:value.value, path:name,
+      text: first(shape,'message')?.value || detail});
+    const min = first(shape,'minCount'), max = first(shape,'maxCount'), fixed = first(shape,'hasValue');
+    if (min && values.length < Number(min.value)) add('Campo obbligatorio mancante.');
+    if (max && values.length > Number(max.value)) add('Numero di valori superiore al limite del profilo.');
+    if (fixed && !values.some(value => value.equals(fixed))) add('Valore fisso richiesto: '+short(fixed.value));
+    const qualified = first(shape,'qualifiedValueShape');
+    if (qualified) {
+      const count = values.filter(value => !checkShape(graph,qualified,value).length).length;
+      const lower = first(shape,'qualifiedMinCount'), upper = first(shape,'qualifiedMaxCount');
+      if (lower && count < Number(lower.value) || upper && count > Number(upper.value)) add('Numero di valori qualificati non conforme.');
+    }
+    for (const value of values) {
+      const kind = first(shape,'nodeKind'), dt = first(shape,'datatype'), pattern = first(shape,'pattern');
+      const kinds = {IRI:['NamedNode'],BlankNode:['BlankNode'],BlankNodeOrIRI:['BlankNode','NamedNode']};
+      if (kind && !kinds[short(kind.value).slice(3)]?.includes(value.termType)) add('Tipo di nodo richiesto: '+short(kind.value),value);
+      if (dt && !datatypeFits(value,dt.value)) add('Formato richiesto: '+short(dt.value),value);
+      if (pattern && !new RegExp(pattern.value,'u').test(value.value)) add('Valore fuori dal formato previsto.',value);
+      const length = [...value.value].length, lower = first(shape,'minLength'), upper = first(shape,'maxLength');
+      if (lower && length < Number(lower.value)) add('Lunghezza minima: '+lower.value,value);
+      if (upper && length > Number(upper.value)) add('Lunghezza massima: '+upper.value,value);
+      const language = first(shape,'languageIn');
+      if (language && !rdfList(language).some(candidate => candidate.value.toLowerCase() === value.language?.toLowerCase())) add('Lingua del valore non ammessa.',value);
+      for (const cls of sh(shape,'class')) if (!isClass(graph,value,cls)) add('Classe richiesta: '+short(cls.value),value);
+      for (const child of sh(shape,'node')) issues.push(...checkShape(graph,child,value));
+      for (const child of sh(shape,'property')) issues.push(...checkShape(graph,child,value));
+      for (const operator of ['or','xone']) {
+        const alternatives = first(shape,operator);
+        if (alternatives) {
+          const count = rdfList(alternatives).filter(branch => !checkShape(graph,branch,value).length).length;
+          if (operator === 'or' ? count === 0 : count !== 1) add('Combinazione di campi non ammessa.',value);
+        }
+      }
+      for (const child of sh(shape,'not')) if (!checkShape(graph,child,value).length) add('Configurazione non ammessa.',value);
+    }
+    return issues;
+  }
+  function checkGraph(graph) {
+    const issues = [];
+    for (const shape of profile.getSubjects(iri(type),iri(NS.sh+'NodeShape'),null)) {
+      const targets = new Map();
+      for (const cls of sh(shape,'targetClass')) {
+        for (const subject of profileTargetSubjects(graph,cls)) targets.set(subject.id,subject);
+      }
+      for (const predicate of sh(shape,'targetSubjectsOf')) {
+        for (const subject of graph.getSubjects(predicate,null,null)) targets.set(subject.id,subject);
+      }
+      for (const focus of targets.values()) {
+        issues.push(...checkShape(graph,shape,focus));
+        for (const rule of sh(shape,'sparql')) {
+          const select = first(rule,'select')?.value || '';
+          const add = value => issues.push({subject:focus.value,path:value,text:first(rule,'message').value});
+          if (shape.equals(deploymentShape) && select.includes('sameTerm(?value, ?componentModel)')) {
+            for (const instrumentModel of vals(graph,focus,model)) {
+              for (const child of vals(graph,focus,hasSub)) {
+                for (const componentModel of vals(graph,child,model)) {
+                  const direct = qs(graph,instrumentModel,hasSub,componentModel).length;
+                  const inverse = qs(graph,componentModel,isSub,instrumentModel).length;
+                  if (child.equals(componentModel) || !direct && !inverse) add(child.value);
+                }
+              }
+            }
+          } else if (shape.equals(deploymentShape) && select.includes('CONCAT(STR($this), ".ttl")')) {
+            if (!vals(graph,iri(focus.value+'.ttl'),license).length) add(short(license));
+          } else {
+            throw Error('Vincolo SPARQL del profilo non gestito.');
+          }
+        }
+      }
+    }
+    return issues;
+  }
+  function profileTargetSubjects(graph,cls) {
+    return graph.getSubjects(iri(type),null,null).filter(subject => isClass(graph,subject,cls));
+  }
+
+  const pack = value => value.termType === 'Literal' ? ['Literal',value.value,value.language,value.datatype.value] : [value.termType,value.value];
+  function unpack([kind,value,language,datatype]) {
+    if (kind === 'BlankNode') return N.blankNode(value);
+    if (kind === 'Literal') return N.literal(value,language || iri(datatype));
+    return iri(value);
+  }
+  function setValues(graph, subject, predicate, values) {
+    graph.removeQuads(qs(graph,subject,predicate,null));
+    for (const value of values) graph.addQuad(subject,iri(predicate),value);
+  }
+  function setType(graph, subject, value) {
+    graph.addQuad(subject,iri(type),iri(value));
+  }
+  function shapeLiteral(shape, value) {
+    const lang = first(shape,'languageIn');
+    const datatype = first(shape,'datatype');
+    return N.literal(value,lang ? rdfList(lang)[0].value : datatype ? iri(datatype.value) : undefined);
+  }
+  function writeText(graph, subject, path, value, shape) {
+    setValues(graph,subject,path,value !== '' ? [shapeLiteral(shape,value)] : []);
+  }
+  function writeIri(graph, subject, path, value) {
+    setValues(graph,subject,path,value && safeIri(value) ? [iri(value)] : []);
+  }
+  function ensureFixed(graph, subject, shape) {
+    for (const rule of sh(shape,'property')) {
+      const path = first(rule,'path').value, value = first(rule,'hasValue'), nested = first(rule,'node');
+      if (value && first(rule,'maxCount')) setValues(graph,subject,path,[value]);
+      else if (value) graph.addQuad(subject,iri(path),value);
+      else if (nested && sh(nested,'property').some(rule => first(rule,'hasValue'))) {
+        const existing = vals(graph,subject,path)[0];
+        const child = existing && existing.termType !== 'Literal' ? existing : N.blankNode();
+        setValues(graph,subject,path,[child]);
+        ensureFixed(graph,child,nested);
+      }
+    }
+  }
+  function componentIri(row) {
+    if (!row.id) return safeSegment(record.id) ? NS.sensdepreg + record.id + '-S' + row.number : '';
+    return safeIri(row.id) ? row.id : safeSegment(row.id) ? NS.sensdepreg+row.id : '';
+  }
+  function readRecord(text, baseIRI, expectedId) {
+    const graph = new N.Store(new N.Parser({format:'text/turtle',baseIRI}).parse(text));
+    const roots = graph.getSubjects(iri(type),iri(deployment),null);
+    if (expectedId && !roots.length) throw Error('Deployment '+expectedId+' assente in sensdepreg nel namespace di questo profilo.');
+    if (roots.length !== 1 || roots[0].termType !== 'NamedNode' || !roots[0].value.startsWith(NS.sensdepreg) ||
+        !safeSegment(roots[0].value.slice(NS.sensdepreg.length))) {
+      throw Error('Il Turtle deve contenere un solo sosa:Deployment con un IRI del registro dei deployment.');
+    }
+    const root = roots[0], doc = iri(root.value+'.ttl'), next = fresh();
+    const single = (subject,path) => {
+      const found = vals(graph,subject,path);
+      if (found.length > 1) throw Error('Il campo '+short(path)+' ha più valori su '+subject.value+'.');
+      return found[0];
+    };
+    const value = (subject,path) => single(subject,path)?.value ?? '';
+    const resource = (subject,path) => {
+      const item = single(subject,path);
+      if (item && item.termType !== 'NamedNode') throw Error('Il campo '+short(path)+' deve contenere un IRI.');
+      return item?.value ?? '';
+    };
+    next.id = root.value.slice(NS.sensdepreg.length);
+    next.sourceRoot = root.value;
+    next.sourceDocument = doc.value;
+    next.source = graph.getQuads(null,null,null,null).map(q => [pack(q.subject),pack(q.predicate),pack(q.object)]);
+    for (const spec of mainFields) {
+      if (spec.key === 'pid') continue;
+      next[spec.key] = spec.catalog ? resource(root,term(spec.path)) : value(root,term(spec.path));
+    }
+    const pid = single(root,term('adms:identifier'));
+    if (pid) {
+      if (pid.termType === 'Literal') throw Error('Il PID deve essere un nodo adms:Identifier.');
+      next.nodes.pid = pack(pid);
+      next.pid = value(pid,term('skos:notation'));
+    }
+    for (const spec of dates) next[spec.key] = value(doc,term(spec.path));
+    next.components = vals(graph,root,hasSub).map((node,i) => {
+      if (node.termType !== 'NamedNode') throw Error('Ogni componente del Deployment deve avere un IRI proprio.');
+      return {...component(i+1),source:node.value,id:node.value,model:resource(node,model),location:resource(node,spatial)};
+    });
+    next.nextComponent = next.components.length + 1;
+    const related = vals(graph,root,relation);
+    for (const spec of downloadFields) {
+      const matches = related.filter(node => isClass(graph,node,iri(term(spec.type))) || vals(graph,node,term(spec.path)).length);
+      if (matches.length > 1 || matches[0]?.termType === 'NamedNode') throw Error('Il parametro '+short(term(spec.path))+' richiede un solo nodo anonimo.');
+      if (matches.length) {
+        next.nodes[spec.key] = pack(matches[0]);
+        next[spec.key] = value(matches[0],term(spec.path));
+        next.withDownload = true;
+      }
+    }
+    const calibrations = related.filter(node => vals(graph,node,term('dcterms:type')).some(tag => tag.equals(iri(calibrationType))));
+    if (calibrations.length > 1 || calibrations[0]?.termType === 'NamedNode') throw Error('La calibrazione richiede un solo nodo anonimo.');
+    if (calibrations.length) {
+      next.nodes.calibration = pack(calibrations[0]);
+      next.calibration = value(calibrations[0],term('dcterms:date'));
+    }
+    return next;
+  }
+  function buildGraph() {
+    const root = safeSegment(record.id) ? iri(NS.sensdepreg+record.id) : iri(NS.sensdepreg);
+    const doc = iri(root.value+'.ttl'), graph = new N.Store();
+    const rename = new Map();
+    if (record.sourceRoot) rename.set(record.sourceRoot,root.value);
+    if (record.sourceDocument) rename.set(record.sourceDocument,doc.value);
+    for (const row of record.components) if (row.source && componentIri(row)) rename.set(row.source,componentIri(row));
+    const move = packed => unpack(packed[0] === 'NamedNode' && rename.has(packed[1]) ? ['NamedNode',rename.get(packed[1])] : packed);
+    const removed = new Set((record.removed || []));
+    for (const [subject,predicate,object] of record.source || []) {
+      if (removed.has(subject[1]) && (predicate[1] === model || predicate[1] === spatial ||
+          predicate[1] === type && object[1] === sensor)) continue;
+      graph.addQuad(move(subject),unpack(predicate),move(object));
+    }
+    ensureFixed(graph,root,deploymentShape);
+    ensureFixed(graph,doc,metadataShape);
+    for (const spec of mainFields) {
+      const path = term(spec.path);
+      if (spec.catalog) writeIri(graph,root,path,record[spec.key]);
+      else if (spec.key !== 'pid') writeText(graph,root,path,record[spec.key],property(deploymentShape,path));
+    }
+    for (const spec of dates) {
+      const path = term(spec.path);
+      writeText(graph,doc,path,record[spec.key],property(metadataShape,path));
+    }
+    const pidPath = term('adms:identifier'), notation = term('skos:notation'), oldPid = record.nodes.pid && unpack(record.nodes.pid);
+    if (record.pid !== '') {
+      const node = oldPid || N.blankNode();
+      setValues(graph,root,pidPath,[node]);
+      setType(graph,node,term('adms:Identifier'));
+      writeText(graph,node,notation,record.pid,pidShape);
+    } else {
+      setValues(graph,root,pidPath,[]);
+      if (oldPid?.termType === 'BlankNode' && !qs(graph,null,null,oldPid).length) {
+        graph.removeQuads([...qs(graph,oldPid,notation,null), ...qs(graph,oldPid,type,iri(term('adms:Identifier')))]);
+      }
+    }
+    const children = [];
+    for (const row of record.components) {
+      const address = componentIri(row);
+      if (!address || address === root.value || address === doc.value) continue;
+      const node = iri(address);
+      children.push(node);
+      setType(graph,node,sensor);
+      writeIri(graph,node,model,row.model);
+      writeIri(graph,node,spatial,row.location);
+    }
+    setValues(graph,root,hasSub,children);
+
+    // Keep unrelated dcterms:relation statements from imported records.
+    const mapped = [...downloadFields, {key:'calibration',type:'prov:Activity',path:'dcterms:date'}];
+    const managedNodes = mapped.map(spec => record.nodes[spec.key]).filter(Boolean).map(unpack);
+    const relations = vals(graph,root,relation).filter(node => !managedNodes.some(old => old.equals(node)));
+    const relationPath = term('dcterms:type');
+    for (const spec of mapped) {
+      const active = spec.key === 'calibration' ? record.calibration !== '' : record.withDownload;
+      const previous = record.nodes[spec.key] && unpack(record.nodes[spec.key]);
+      const path = term(spec.path), cls = term(spec.type);
+      if (!active) {
+        if (previous && !qs(graph,null,null,previous).some(q => !q.subject.equals(root) || q.predicate.value !== relation)) {
+          graph.removeQuads([...qs(graph,previous,path,null),...qs(graph,previous,type,iri(cls))]);
+          if (spec.key === 'calibration') graph.removeQuads(qs(graph,previous,relationPath,iri(calibrationType)));
+        }
+        continue;
+      }
+      // If an incomplete imported group reused a blank node, assign a distinct node to each field.
+      const node = previous && !relations.some(item => item.equals(previous)) ? previous : N.blankNode();
+      relations.push(node);
+      setType(graph,node,cls);
+      if (spec.key === 'calibration') graph.addQuad(node,iri(relationPath),iri(calibrationType));
+      writeText(graph,node,path,record[spec.key],valueShape(spec));
+    }
+    setValues(graph,root,relation,relations);
+    return graph;
+  }
+  function valueShape(spec) {
+    if (spec.key === 'calibration') return property(iri(NS.sapthing+'profile.ttl#LastCalibrationShape'),term(spec.path));
+    const download = iri(NS.sapthing+'profile.ttl#DownloadParametersShape');
+    for (const branch of rdfList(first(download,'or'))) {
+      for (const candidate of sh(branch,'property')) {
+        const qualified = first(candidate,'qualifiedValueShape');
+        const field = qualified && property(qualified,term(spec.path));
+        if (field) return field;
+      }
+    }
+    throw Error('Campo di download assente nel profilo: '+spec.path);
+  }
+  function registryIssues(graph) {
+    const issues = [];
+    function verify(key,value,path) {
+      if (!value) return;
+      const catalog = catalogs[key];
+      if (catalog.state !== 'ready') issues.push({path,text:catalog.title+' · verifica in '+catalog.dataset+' '+(catalog.state === 'error' ? 'non disponibile. Riprova il caricamento.' : 'in corso.')});
+      else if (!catalog.items.has(value)) issues.push({path,text:'IRI assente nel registro '+catalog.dataset+': '+value});
+      else if (key !== 'model') setType(graph,iri(value),catalog.classes[0]);
+    }
+    for (const key of ['model','owner','facility']) verify(key,record[key],mainFields.find(field => field.key === key).path);
+    const seen = new Set();
+    for (const row of record.components) {
+      const where = 'Componente '+row.number, own = componentIri(row);
+      if (!own || own === NS.sensdepreg+record.id || own === NS.sensdepreg+record.id+'.ttl' || seen.has(own)) {
+        issues.push({path:where,text:'Assegna un IRI valido e distinto al componente.'});
+      }
+      if (own) seen.add(own);
+      verify('location',row.location,where+' · dcterms:spatial');
+      if (!row.model) issues.push({path:where,text:'Seleziona il modello del componente.'});
+      else if (subcatalog.model !== record.model || subcatalog.state !== 'ready') issues.push({path:where,text:'Verifica dei sottosistemi del modello in attesa o non disponibile.'});
+      else if (!subcatalog.items.has(row.model) || row.model === own) issues.push({path:where,text:'Il componente deve usare un sottosistema del modello selezionato e avere un IRI proprio.'});
+      else graph.addQuad(iri(record.model),iri(hasSub),iri(row.model));
+    }
+    return issues;
+  }
+  function validate(graph) {
+    const data = new N.Store(graph.getQuads(null,null,null,null));
+    const issues = registryIssues(data);
+    if (!safeSegment(record.id)) issues.push({path:'ID del Deployment',text:'Inserisci un solo segmento IRI valido, senza spazi, slash, query o frammento.'});
+    if (!record.uuid) issues.push({path:'UUID v4',text:'Genera o inserisci l’UUID dello strumento.'});
+    for (const spec of downloadFields) {
+      if (record.withDownload && (!record[spec.key] || !datatypeFits(shapeLiteral(valueShape(spec),record[spec.key]),first(valueShape(spec),'datatype').value))) {
+        issues.push({path:spec.label,text:'Valore obbligatorio nel gruppo di download. '+spec.note});
+      }
+    }
+    issues.push(...checkGraph(data));
+    return [...new Map(issues.map(issue => [JSON.stringify(issue),issue])).values()];
+  }
+  function serialize(graph) {
+    const prefixes = {...NS, vcard:'http://www.w3.org/2006/vcard/ns#', foaf:'http://xmlns.com/foaf/0.1/',
+      owl:'http://www.w3.org/2002/07/owl#'};
+    delete prefixes.sh;
+    const all = graph.getQuads(null,null,null,null);
+    const used = Object.fromEntries(Object.entries(prefixes).filter(([,prefix]) => all.some(q =>
+      [q.subject,q.predicate,q.object,q.object.datatype].some(value => value?.termType === 'NamedNode' && value.value.startsWith(prefix)))));
+    return new Promise((resolve,reject) => {
+      const writer = new N.Writer({prefixes:used});
+      function inline(node, ancestors = new Set()) {
+        if (node.termType !== 'BlankNode' || ancestors.has(node.id) || qs(graph,null,null,node).length !== 1) return node;
+        const children = qs(graph,node,null,null);
+        const next = new Set(ancestors).add(node.id);
+        return writer.blank(children.map(q => ({predicate:q.predicate,object:inline(q.object,next)})));
+      }
+      function hasRoot(node, ancestors = new Set()) {
+        if (node.termType !== 'BlankNode') return true;
+        const references = qs(graph,null,null,node);
+        if (references.length !== 1 || ancestors.has(node.id)) return false;
+        return hasRoot(references[0].subject,new Set(ancestors).add(node.id));
+      }
+      for (const q of all) {
+        if (q.subject.termType === 'BlankNode' && hasRoot(q.subject)) continue;
+        writer.addQuad(q.subject,q.predicate,hasRoot(q.object) ? inline(q.object) : q.object);
+      }
+      writer.end((error,text) => error ? reject(error) : resolve(text));
+    });
+  }
+
+  const el = (tag,text,cls) => {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (cls) node.className = cls;
+    return node;
+  };
+  const button = (label,action,cls = 'secondary') => {
+    const node = el('button',label,cls);
+    node.type = 'button';
+    node.onclick = action;
+    return node;
+  };
+  function field(parent,spec,value,onchange,shape,options) {
+    const area = el('div',undefined,'field'+(spec.wide ? ' wide' : '')+(spec.readonly ? ' fixedMetadata' : ''));
+    const label = el('label',spec.label+(first(shape,'minCount')?.value === '1' || spec.required ? ' *' : ''));
+    const control = el(options ? 'select' : spec.control === 'textarea' ? 'textarea' : 'input');
+    control.id = 'field-'+spec.key;
+    label.htmlFor = control.id;
+    if (options) {
+      control.add(new Option(options.placeholder || 'Seleziona…',''));
+      for (const [address,data] of options.items) control.add(new Option(data.label,address));
+      if (value && !options.items.has(value)) control.add(new Option(localLabel(value)+' · da verificare',value));
+      control.disabled = options.disabled && !value;
+    } else {
+      control.readOnly = !!spec.readonly;
+      if (spec.placeholder) control.placeholder = spec.placeholder;
+      if (spec.inputMode) control.inputMode = spec.inputMode;
+      if (spec.key === 'pid') control.maxLength = Number(first(pidShape,'maxLength').value);
+      if (spec.control === 'textarea') control.rows = 3;
+    }
+    control.value = value;
+    if (label.textContent.endsWith(' *')) control.setAttribute('aria-required','true');
+    area.append(label,control);
+    if (spec.note || spec.path || options?.message) {
+      const note = el('div',undefined,'fieldNotes');
+      note.id = control.id+'-help';
+      if (spec.path) note.append(el('code',spec.path,'help mono'));
+      if (spec.note) note.append(el('p',spec.note,'help'));
+      if (options?.message) note.append(el('p',options.message,'help'));
+      area.append(note);
+      control.setAttribute('aria-describedby',note.id);
+    }
+    if (onchange) control.addEventListener(options ? 'change' : 'input',() => onchange(control.value));
+    parent.append(area);
+    return area;
+  }
+  function catalogOptions(item,empty) {
+    let placeholder = empty, message = '';
+    if (item.state === 'loading' || !item.state) placeholder = 'Caricamento in corso…';
+    if (item.state === 'error') {
+      placeholder = 'Registro non disponibile';
+      message = item.error;
+    }
+    if (item.state === 'ready' && !item.items.size) placeholder = 'Nessun risultato';
+    return {items:item.items || new Map(),placeholder,message,disabled:item.state !== 'ready'};
+  }
+  function set(key,value) {
+    record[key] = value;
+    changed(key !== 'modified');
+  }
+  const modelDetails = new Map();
+  async function getModelDetails(address) {
+    if (modelDetails.has(address)) return modelDetails.get(address);
+    const paths = ['sosa:hasProperty','schema:additionalProperty','schema:width','schema:height','schema:weight','adms:identifier']
+      .map(term);
+    paths.push(...paths.filter(path => path.startsWith(NS.schema)).map(path => path.replace('https:','http:')));
+    const pattern = '?root ('+paths.map(sparqlIri).join('|')+')* ?s . ?s ?p ?o .';
+    const query = 'CONSTRUCT { ?s ?p ?o } WHERE { VALUES ?root { '+sparqlIri(address)+' } '+graphUnion(pattern)+' }';
+    const response = await ask('sensmodreg',query,turtle);
+    const source = await response.text();
+    const graph = new N.Store(new N.Parser({format:turtle}).parse(source));
+    if (!qs(graph,iri(address),null,null).length) throw Error('Nessuna caratteristica trovata per questo IRI.');
+    const text = await serialize(graph);
+    modelDetails.set(address,text);
+    return text;
+  }
+  function showResource(area, address, info) {
+    if (!address || !safeIri(address)) return;
+    const host = area.querySelector('.fieldNotes') || area;
+    if (info?.description) host.append(el('p',info.description,'help'));
+    const details = el('details',undefined,'modelDetails');
+    details.append(el('summary','Caratteristiche nel registro'));
+    details.append(el('code',address,'help mono'));
+    const preview = el('pre','Caricamento dal registro…','wktBox');
+    preview.tabIndex = 0;
+    details.append(preview);
+    details.addEventListener('toggle',async () => {
+      if (!details.open || details.dataset.state === 'loading' || details.dataset.state === 'ready') return;
+      details.dataset.state = 'loading';
+      preview.textContent = 'Caricamento dal registro…';
+      try {
+        preview.textContent = await getModelDetails(address);
+        details.dataset.state = 'ready';
+      } catch (error) {
+        preview.textContent = failure(error,'sensmodreg')+' Chiudi e riapri per riprovare.';
+        details.dataset.state = 'error';
+      }
+    });
+    host.append(details);
+  }
+
+  function renderMain() {
+    const identity = $('identity'), fields = $('main-fields');
+    identity.replaceChildren();
+    fields.replaceChildren();
+    const idArea = field(identity,{key:'id',label:'ID del Deployment',required:true,note:NS.sensdepreg},record.id,value => {
+      set('id',value.trim());
+      $('document-id').value = record.id ? NS.sensdepreg+record.id+'.ttl' : '';
+      for (const row of record.components) {
+        const node = $('field-component-id-'+row.number);
+        if (node) node.placeholder = record.id ? record.id+'-S'+row.number : 'ID-S'+row.number;
+      }
+    },deploymentShape);
+    idArea.querySelector('input').spellcheck = false;
+    for (const spec of mainFields) {
+      const catalog = catalogs[spec.catalog];
+      const shape = property(deploymentShape,term(spec.path));
+      const inputSpec = {...spec,readonly:false};
+      if (spec.key === 'uuid') inputSpec.note = 'Generato all’apertura di una nuova scheda. L’UUID importato viene mantenuto.';
+      if (spec.key === 'pid') inputSpec.note = 'Stringa di massimo '+first(pidShape,'maxLength').value+' caratteri.';
+      const area = field(fields,inputSpec,record[spec.key],value => {
+        set(spec.key,value);
+        if (spec.key === 'model') {
+          loadSubsystems();
+          renderMain();
+          $('field-model').focus();
+        }
+      },shape,catalog && catalogOptions(catalog,first(shape,'minCount') ? 'Seleziona…' : 'Nessuna struttura'));
+      if (spec.key === 'model') showResource(area,record.model,catalog.items?.get(record.model));
+    }
+    $('retry-catalogs').hidden = !Object.values(catalogs).some(catalog => catalog.state === 'error') && subcatalog.state !== 'error';
+  }
+  function renderMetadata() {
+    const fields = $('document-fields');
+    fields.replaceChildren();
+    const address = field(fields,{key:'document',label:'IRI del documento',readonly:true},record.id ? NS.sensdepreg+record.id+'.ttl' : '',null,metadataShape);
+    address.querySelector('input').id = 'document-id';
+    address.querySelector('label').htmlFor = 'document-id';
+    const editable = document.createElement('div');
+    editable.className = 'grid three';
+    fields.append(editable);
+    for (const spec of dates) field(editable,spec,record[spec.key],value => set(spec.key,value),property(metadataShape,term(spec.path)));
+    const details = el('details',undefined,'sourceBox');
+    details.append(el('summary','Valori fissi del profilo'));
+    const fixedFields = el('div',undefined,'grid');
+    const describe = shape => {
+      const fixed = first(shape,'hasValue');
+      if (fixed) return short(fixed.value);
+      const nested = first(shape,'node');
+      return nested ? sh(nested,'property').filter(rule => first(rule,'path')?.value !== type).map(describe).join(' · ') : '';
+    };
+    for (const rule of sh(metadataShape,'property').sort((a,b) => +first(a,'order').value - +first(b,'order').value)) {
+      const value = describe(rule);
+      if (!value) continue;
+      const path = first(rule,'path').value;
+      field(fixedFields,{key:'metadata-'+localLabel(path),label:first(rule,'name').value,path:short(path),readonly:true},value,null,null);
+    }
+    details.append(fixedFields);
+    fields.append(details);
+  }
+  function renderComponents() {
+    const fields = $('component-fields');
+    fields.replaceChildren();
+    const valid = subcatalog.state === 'ready', modelSelected = !!record.model;
+    $('component-status').textContent = !modelSelected ? 'Seleziona il modello dello strumento per caricarne i sottosistemi.'
+      : subcatalog.state === 'error' ? subcatalog.error
+      : valid ? subcatalog.items.size+' sottosistemi disponibili per il modello selezionato.'
+      : 'Caricamento dei sottosistemi dal registro dei modelli…';
+    if (!record.components.length) fields.append(el('p','Aggiungi un componente per completare la scheda.','help'));
+    for (const row of record.components) {
+      const card = el('div',undefined,'grid component'), header = el('div',undefined,'component-title');
+      const remove = button('Rimuovi',() => {
+        record.components = record.components.filter(candidate => candidate !== row);
+        if (row.source) (record.removed ||= []).push(row.source);
+        renderComponents();
+        changed();
+        $('add-component').focus();
+      },'secondary danger');
+      remove.setAttribute('aria-label','Rimuovi componente '+row.number);
+      header.append(el('h3','Componente '+row.number),remove);
+      card.append(header);
+      const update = (key,value) => {
+        row[key] = value;
+        changed();
+      };
+      field(card,{key:'component-id-'+row.number,label:'IRI o ID del componente',path:'sosa:hasSubSystem',
+        required:true,placeholder:(record.id || 'ID')+'-S'+row.number,
+        note:'Lascia vuoto per usare l’ID suggerito nel registro Deployment.'},row.id,value => update('id',value.trim()),null);
+      const sub = field(card,{key:'component-model-'+row.number,label:'Sottosistema del modello',path:'schema:model',required:true},row.model,
+        value => {
+          update('model',value);
+          renderComponents();
+          $('field-component-model-'+row.number).focus();
+        },null,modelSelected ? catalogOptions(subcatalog,'Seleziona…') :
+          {items:new Map(),placeholder:'Seleziona prima il modello dello strumento',disabled:true});
+      showResource(sub,row.model,subcatalog.items.get(row.model));
+      field(card,{key:'component-location-'+row.number,label:'Posizione del sensore',path:'dcterms:spatial'},row.location,
+        value => update('location',value),locationShape,catalogOptions(catalogs.location,'Nessuna posizione'));
+      fields.append(card);
+    }
+  }
+  function renderAcquisition() {
+    $('enable-download').checked = record.withDownload;
+    $('download-fields').hidden = !record.withDownload;
+    $('download-fields').replaceChildren();
+    $('calibration-fields').replaceChildren();
+    for (const spec of downloadFields) field($('download-fields'),{...spec,inputMode:spec.key === 'polling' ? 'numeric' : ''},record[spec.key],
+      value => set(spec.key,value),valueShape(spec));
+    field($('calibration-fields'),{key:'calibration',label:'Ultima calibrazione',path:'dcterms:date',
+      note:'Data dell’ultima calibrazione dello strumento (AAAA-MM-GG).',placeholder:'2026-11-29'},record.calibration,
+      value => set('calibration',value),null);
+  }
+  function render() {
+    renderMain();
+    renderMetadata();
+    renderComponents();
+    renderAcquisition();
+  }
+  async function ask(dataset, query, accept, signal) {
+    const response = await fetch(api+dataset+'/query?query='+encodeURIComponent(query),
+      {headers:{Accept:accept},credentials:'omit',cache:'no-store',signal:signal || AbortSignal.timeout(15000)});
+    if (!response.ok) throw Error(dataset+' ha risposto con HTTP '+response.status+'.');
+    return response;
+  }
+  const json = 'application/sparql-results+json', turtle = 'text/turtle';
+  const sparqlIri = value => {
+    if (!safeIri(value)) throw Error('IRI non valido per la query Fuseki.');
+    return '<'+value+'>';
+  };
+  const labelPredicates = ['dcterms:title','rdfs:label','skos:prefLabel','http://schema.org/name','schema:name','http://xmlns.com/foaf/0.1/name']
+    .map(value => value.startsWith('http') ? value : term(value)).map(sparqlIri).join('|');
+  const labels = 'OPTIONAL { ?iri ('+labelPredicates+') ?label . FILTER(isLiteral(?label)) } OPTIONAL { ?iri <'+term('dcterms:description')+'> ?description . FILTER(isLiteral(?description)) }';
+  const graphUnion = pattern => '{ '+pattern+' } UNION { GRAPH ?g { '+pattern+' } }';
+  function descriptions(bindings) {
+    const values = new Map();
+    const score = term => term ? ({en:4,it:3,'':2,und:1}[term['xml:lang'] || ''] ?? 0) : -1;
+    for (const row of bindings) {
+      if (row.iri?.type !== 'uri' || !safeIri(row.iri.value)) continue;
+      const iri = row.iri.value;
+      const current = values.get(iri) || {label:localLabel(iri),labelRank:-1,description:'',descriptionRank:-1};
+      if (row.label?.value && score(row.label) > current.labelRank) {
+        current.label = row.label.value;
+        current.labelRank = score(row.label);
+      }
+      if (row.description?.value && score(row.description) > current.descriptionRank) {
+        current.description = row.description.value;
+        current.descriptionRank = score(row.description);
+      }
+      values.set(iri,current);
+    }
+    const collisions = new Map();
+    for (const value of values.values()) collisions.set(value.label,(collisions.get(value.label)||0)+1);
+    for (const [iri,value] of values) if (collisions.get(value.label)>1) value.label += ' · '+localLabel(iri);
+    return new Map([...values].sort((a,b) => a[1].label.localeCompare(b[1].label,'it') || a[0].localeCompare(b[0])));
+  }
+  function failure(error,dataset) {
+    return error.name === 'TimeoutError' ? 'Nessuna risposta da '+dataset+' entro 15 secondi.'
+      : error instanceof TypeError ? 'Impossibile accedere a '+dataset+' dal browser. Controlla la connessione e riprova.'
+      : error.message;
+  }
+  async function loadCatalog(catalog) {
+    catalog.state = 'loading';
+    catalog.items ||= new Map();
+    const query = 'SELECT DISTINCT ?iri ?label ?description WHERE { VALUES ?type { '+catalog.classes.map(sparqlIri).join(' ')+
+      ' } '+graphUnion('?iri a ?type . '+labels)+' }';
+    try {
+      const response = await ask(catalog.dataset,query,json);
+      const data = await response.json();
+      catalog.items = descriptions(data.results.bindings);
+      catalog.state = 'ready';
+      catalog.error = '';
+    } catch (error) {
+      catalog.error = failure(error,catalog.dataset);
+      catalog.state = 'error';
+    }
+    renderMain();
+    if (catalog.dataset === 'locreg') renderComponents();
+    refresh();
+  }
+  function refreshCatalogs(retry = false) {
+    for (const catalog of Object.values(catalogs)) if (catalog.state !== 'loading' && (!retry || catalog.state !== 'ready')) loadCatalog(catalog);
+    if (retry && subcatalog.state === 'error') loadSubsystems();
+    renderMain();
+    renderComponents();
+  }
+  async function loadSubsystems() {
+    const selected = record.model;
+    const catalog = {model:selected,state:selected ? 'loading' : 'idle',items:new Map()};
+    subcatalog = catalog;
+    renderComponents();
+    if (!selected) return;
+    try {
+      const query = 'SELECT DISTINCT ?iri ?label ?description WHERE { VALUES ?selected { '+sparqlIri(selected)+
+        ' } '+graphUnion('?selected ('+sparqlIri(hasSub)+'|^'+sparqlIri(isSub)+') ?iri . '+labels)+' }';
+      const response = await ask('sensmodreg',query,json);
+      const data = await response.json();
+      catalog.items = descriptions(data.results.bindings);
+      catalog.state = 'ready';
+    } catch (error) {
+      catalog.state = 'error';
+      catalog.error = failure(error,'sensmodreg');
+    }
+    if (subcatalog !== catalog) return;
+    renderComponents();
+    $('retry-catalogs').hidden = catalog.state !== 'error' && !Object.values(catalogs).some(item => item.state === 'error');
+    refresh();
+  }
+
+  function offerDraft() {
+    try { $('restore-draft').hidden = !localStorage.getItem(draftKey); } catch {}
+  }
+  function saveDraft() {
+    try {
+      localStorage.setItem(draftKey,JSON.stringify(record));
+      $('save-state').textContent = 'Bozza salvata in questo browser.';
+      offerDraft();
+    } catch {
+      $('save-state').textContent = 'Salvataggio locale non disponibile.';
+    }
+  }
+  function changed(touch = true) {
+    if (touch) record.modified = now();
+    const input = $('field-modified');
+    if (input) input.value = record.modified;
+    dirty = true;
+    saveDraft();
+    refresh();
+  }
+  function acceptRecord(next,message) {
+    record = next;
+    loadSubsystems();
+    render();
+    dirty = false;
+    $('import-status').textContent = message;
+    $('save-state').textContent = '';
+    refresh();
+  }
+  function downloadFile(filename,text,mime) {
+    const url = URL.createObjectURL(new Blob([text],{type:mime+';charset=utf-8'}));
+    const anchor = el('a');
+    anchor.href = url;
+    anchor.download = filename;
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url),1000);
+  }
+  function showTab(tab) {
+    for (const button of document.querySelectorAll('[role=tab]')) {
+      const active = button.dataset.tab === tab;
+      button.classList.toggle('active',active);
+      button.setAttribute('aria-selected',String(active));
+      button.tabIndex = active ? 0 : -1;
+      const panel = $('panel-'+button.dataset.tab);
+      panel.hidden = !active;
+      panel.classList.toggle('active',active);
+    }
+    if (tab !== 'form') refresh();
+  }
+  async function refresh() {
+    const revision = ++previewRevision;
+    const copy = $('copy-turtle'), download = $('export');
+    copy.disabled = download.disabled = true;
+    const report = $('validation');
+    try {
+      const graph = buildGraph();
+      const issues = validate(graph);
+      const box = el('div',undefined,'alert '+(issues.length ? 'err' : 'ok'));
+      box.append(el('strong',issues.length ? 'Controlli da completare' : 'Scheda conforme'));
+      if (issues.length) {
+        const list = el('ul');
+        for (const issue of issues) {
+          const location = issue.path || issue.subject;
+          const line = el('li',issue.text);
+          if (location) line.append(el('code',' · '+short(location)));
+          list.append(line);
+        }
+        box.append(list);
+      }
+      report.replaceChildren(box);
+      $('hero-state').textContent = issues.length ? 'da completare' : 'conforme';
+      $('export-warning').hidden = !issues.length;
+      const text = await serialize(graph);
+      if (revision !== previewRevision) return;
+      $('turtle-preview').value = text;
+      exportText = text;
+      copy.disabled = download.disabled = !!issues.length;
+    } catch (error) {
+      if (revision !== previewRevision) return;
+      $('hero-state').textContent = 'errore';
+      $('export-warning').hidden = false;
+      $('turtle-preview').value = '';
+      report.replaceChildren(el('div',error.message,'alert err'));
+    }
+  }
+  async function loadRemote() {
+    const revision = ++importRevision;
+    const ids = new URLSearchParams(window.location.search).getAll('id');
+    if (!ids.length) return;
+    $('retry-record').hidden = true;
+    $('import-status').textContent = 'Caricamento del Deployment da sensdepreg…';
+    try {
+      if (ids.length !== 1 || !safeSegment(ids[0])) throw Error('Indica un solo ID valido nel parametro id.');
+      const address = NS.sensdepreg+ids[0];
+      const paths = [hasSub,relation,term('adms:identifier'),term('dcat:contactPoint'),term('dcterms:publisher')];
+      const pattern = '?root ('+paths.map(sparqlIri).join('|')+')* ?s . ?s ?p ?o .';
+      const query = 'CONSTRUCT { ?s ?p ?o } WHERE { VALUES ?root { '+sparqlIri(address)+' '+sparqlIri(address+'.ttl')+' } '+graphUnion(pattern)+' }';
+      const response = await ask('sensdepreg',query,turtle);
+      const source = await response.text();
+      if (source.length > limit) throw Error('La scheda supera il limite di caricamento di 2 MB.');
+      if (revision !== importRevision) return;
+      if (!source.trim()) throw Error('Deployment '+ids[0]+' assente nel registro.');
+      const next = readRecord(source,address,ids[0]);
+      if (next.id !== ids[0]) throw Error('Il Deployment ricevuto non corrisponde all’ID richiesto.');
+      acceptRecord(next,'Deployment '+next.id+' caricato dal registro sensdepreg.');
+    } catch (error) {
+      if (revision !== importRevision) return;
+      $('retry-record').hidden = false;
+      $('import-status').textContent = 'Caricamento da URL non riuscito. '+failure(error,'sensdepreg');
+    }
+  }
+  function events() {
+    const tabs = [...document.querySelectorAll('[role=tab]')];
+    for (const tab of tabs) {
+      tab.onclick = () => showTab(tab.dataset.tab);
+      tab.onkeydown = event => {
+        const index = tabs.indexOf(tab);
+        const keys = {ArrowRight:(index+1)%tabs.length,ArrowLeft:(index+tabs.length-1)%tabs.length,Home:0,End:tabs.length-1};
+        const next = tabs[keys[event.key]];
+        if (!next) return;
+        event.preventDefault();
+        showTab(next.dataset.tab);
+        next.focus();
+      };
+    }
+    $('deployment-form').onsubmit = event => event.preventDefault();
+    $('profile-download').onclick = () => downloadFile('profile.ttl',profileText,turtle);
+    $('retry-catalogs').onclick = () => refreshCatalogs(true);
+    $('retry-record').onclick = loadRemote;
+    $('new-record').onclick = () => {
+      if (dirty && !confirm('Creare una nuova scheda? La bozza corrente verrà sostituita.')) return;
+      importRevision++;
+      try { localStorage.removeItem(draftKey); } catch {}
+      offerDraft();
+      acceptRecord(fresh(),'Nuova scheda Deployment.');
+    };
+    $('restore-draft').onclick = () => {
+      if (dirty && !confirm('Ripristinare la bozza salvata?')) return;
+      try {
+        const saved = JSON.parse(localStorage.getItem(draftKey));
+        if (!saved || !Array.isArray(saved.components)) throw Error('Bozza locale non disponibile.');
+        importRevision++;
+        acceptRecord(saved,'Bozza locale ripristinata.');
+      } catch (error) {
+        $('import-status').textContent = error.message;
+      }
+    };
+    $('import-record').onclick = () => $('file-input').click();
+    $('file-input').onchange = async event => {
+      const file = event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+      const revision = ++importRevision;
+      try {
+        if (file.size > limit) throw Error('Il file supera il limite di caricamento di 2 MB.');
+        const source = await file.text();
+        if (revision !== importRevision) return;
+        const next = readRecord(source,NS.sensdepreg);
+        if (dirty && !confirm('Caricare il Turtle al posto della scheda in modifica?')) return;
+        acceptRecord(next,'Turtle caricato da '+file.name+'.');
+      } catch (error) {
+        if (revision === importRevision) $('import-status').textContent = 'Importazione non riuscita. '+error.message;
+      }
+    };
+    $('add-component').onclick = () => {
+      const row = component(record.nextComponent++);
+      record.components.push(row);
+      renderComponents();
+      changed();
+      $('field-component-id-'+row.number).focus();
+    };
+    $('enable-download').onchange = event => {
+      record.withDownload = event.target.checked;
+      $('download-fields').hidden = !record.withDownload;
+      changed();
+    };
+    $('validate-form').onclick = () => showTab('validate');
+    $('validate').onclick = refresh;
+    $('preview').onclick = () => showTab('turtle');
+    $('export').onclick = () => {
+      downloadFile(record.id+'.ttl',exportText,turtle);
+      dirty = false;
+      $('export-status').textContent = 'Turtle scaricato.';
+    };
+    $('copy-turtle').onclick = async () => {
+      try {
+        if (!navigator.clipboard) throw Error('Clipboard non disponibile.');
+        await navigator.clipboard.writeText(exportText);
+        $('export-status').textContent = 'Turtle copiato.';
+      } catch {
+        $('turtle-preview').focus();
+        $('turtle-preview').select();
+        $('export-status').textContent = document.execCommand('copy') ? 'Turtle copiato.' : 'Testo selezionato. Copialo dalla tastiera.';
+      }
+    };
+    addEventListener('beforeunload',event => {
+      if (!dirty) return;
+      event.preventDefault();
+      event.returnValue = '';
+    });
+  }
+  function init() {
+    if (!window.N3) throw Error('Impossibile caricare la libreria Turtle. Ricarica la pagina con una connessione attiva.');
+    N = {...window.N3,...window.N3.DataFactory};
+    profileText = $('embedded-profile').textContent.slice(1);
+    profile = new N.Store(new N.Parser({format:turtle}).parse(profileText));
+    const shape = name => iri(NS.sapthing+'profile.ttl#'+name);
+    deploymentShape = shape('DeploymentShape');
+    metadataShape = shape('MetadataDocumentShape');
+    const supported = new Set(['path','alternativePath','name','description','order','message','targetClass','targetSubjectsOf','nodeKind',
+      'class','pattern','minCount','maxCount','minLength','maxLength','hasValue','datatype','languageIn','property','node','qualifiedValueShape',
+      'qualifiedMinCount','qualifiedMaxCount','not','or','xone','sparql','select']);
+    for (const q of profile.getQuads(null,null,null,null)) {
+      if (q.predicate.value.startsWith(NS.sh) && !supported.has(q.predicate.value.slice(NS.sh.length))) {
+        throw Error('Vincolo del profilo non gestito: '+q.predicate.value);
+      }
+    }
+    locationShape = property(first(property(deploymentShape,hasSub),'node'),spatial);
+    pidShape = property(first(property(deploymentShape,term('adms:identifier')),'node'),term('skos:notation'));
+    $('profile-version').textContent = vals(profile,iri(NS.sapthing),term('dcat:version'))[0].value;
+    $('profile-iri').textContent = NS.sapthing;
+    $('status').textContent = 'Profilo Deployment integrato. I registri Fuseki sono consultati durante la compilazione.';
+    record = fresh();
+    render();
+    events();
+    offerDraft();
+    $('deployment-form').hidden = false;
+    refreshCatalogs();
+    refresh();
+    loadRemote();
+  }
+  document.addEventListener('DOMContentLoaded',() => {
+    try { init(); } catch (error) { $('status').textContent = error.message; }
+  });
+})();
+</script>
+</body>
+</html>
