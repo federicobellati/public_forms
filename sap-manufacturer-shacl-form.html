@@ -1,0 +1,722 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SAP Manufacturer SHACL Single Page Form</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --line: #dbe3ef;
+      --brand: #075985;
+      --brand2: #0891b2;
+      --ok: #047857;
+      --ok-bg: #ecfdf5;
+      --warn: #92400e;
+      --warn-bg: #fffbeb;
+      --err: #b91c1c;
+      --err-bg: #fef2f2;
+      --code: #0f172a;
+      --code-bg: #eef2f7;
+      --focus: #22d3ee;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .wrap { max-width: 1600px; margin: 0 auto; padding: 28px 18px 48px; overflow-wrap: anywhere; }
+    .hero {
+      border-radius: 28px;
+      padding: 28px;
+      color: white;
+      background: linear-gradient(135deg, #0f172a 0%, #164e63 55%, #155e75 100%);
+      box-shadow: 0 18px 40px rgba(15, 23, 42, .18);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 20px;
+      align-items: end;
+    }
+    h1 { margin: 0 0 8px; font-size: clamp(28px, 4vw, 44px); letter-spacing: -.035em; }
+    h2 { margin: 0; font-size: 22px; }
+    h3 { margin: 0 0 10px; font-size: 16px; }
+    p { line-height: 1.55; }
+    .badges { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .badge { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 5px 10px; font-size: 12px; font-weight: 750; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22); }
+    .badge.primary { background: #67e8f9; color: #083344; border-color: transparent; }
+    .statusGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 150px)); gap: 10px; }
+    .statusBox { border-radius: 18px; padding: 14px; background: rgba(255,255,255,.12); }
+    .statusBox span { display: block; color: #cbd5e1; font-size: 12px; }
+    .statusBox strong { display: block; margin-top: 3px; }
+    .card { margin-top: 20px; border-radius: 24px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 2px 10px rgba(15, 23, 42, .045); }
+    .cardContent { padding: 20px; }
+    .grid { display: grid; gap: 16px; }
+    .grid > *, .hero > *, .inline > *, .btnRow > * { min-width: 0; }
+    .shapeGrid { grid-template-columns: minmax(0, 1fr) 200px 180px; align-items: start; }
+    .mainGrid { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); align-items: start; }
+    .two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .field { display: grid; gap: 6px; align-content: start; }
+    .fieldNotes { display: grid; gap: 6px; }
+    /* Shared rows keep labels, controls and notes aligned independently of text length. */
+    @supports (grid-template-rows: subgrid) {
+      .two > .field, .three > .field, .shapeGrid > .field {
+        grid-row: span 3;
+        grid-template-rows: subgrid;
+        align-items: start;
+      }
+      .shapeGrid > button { grid-column: 3; grid-row: 2; }
+    }
+    label { font-weight: 720; font-size: 14px; }
+    input, textarea, select {
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 13px;
+      padding: 11px 12px;
+      font: inherit;
+      background: white;
+      color: var(--text);
+      outline: none;
+    }
+    textarea { resize: vertical; min-height: 100px; }
+    input:focus, textarea:focus { border-color: var(--focus); box-shadow: 0 0 0 3px rgba(34, 211, 238, .22); }
+    input[readonly] { background: #f1f5f9; }
+    .help { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; }
+    .wktBox { border-radius: 16px; background: var(--code-bg); color: var(--code); padding: 12px; font-size: 12px; overflow-x: auto; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; background: #e2e8f0; padding: 5px; border-radius: 18px; width: fit-content; max-width: 100%; }
+    .tabBtn { border: 0; background: transparent; border-radius: 14px; padding: 10px 18px; cursor: pointer; font-weight: 750; color: #334155; }
+    .tabBtn.active { background: white; color: #0f172a; box-shadow: 0 1px 4px rgba(15, 23, 42, .12); }
+    .btnRow { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    button, .fileBtn {
+      border: 0;
+      border-radius: 15px;
+      padding: 11px 15px;
+      font: inherit;
+      font-weight: 760;
+      cursor: pointer;
+      background: var(--brand);
+      color: white;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    button.secondary, .fileBtn { background: white; color: #0f172a; border: 1px solid #cbd5e1; }
+    button.ghost { background: #e0f2fe; color: #075985; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    .fileBtn input { display: none; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .alert { border-radius: 18px; padding: 15px; border: 1px solid; }
+    .alert.ok { color: var(--ok); background: var(--ok-bg); border-color: #a7f3d0; }
+    .alert.warn { color: var(--warn); background: var(--warn-bg); border-color: #fde68a; }
+    .alert.err { color: var(--err); background: var(--err-bg); border-color: #fecaca; }
+    ul { margin: 8px 0 0; padding-left: 22px; }
+    li { margin: 5px 0; }
+    .turtleArea { min-height: 560px; white-space: pre; overflow: auto; font-size: 12px; line-height: 1.45; }
+    .smallStatus { color: var(--muted); margin-top: 10px; font-size: 13px; }
+    .inline { display: flex; gap: 8px; align-items: center; }
+    .grow { flex: 1 1 0; }
+    #regenBtn { flex-shrink: 0; }
+    .sectionNote { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+    .sourceBox { border-radius: 18px; background: #f8fafc; border: 1px dashed #cbd5e1; padding: 14px; }
+    .fixedMetadata label { color: #5b6470; }
+    .fixedMetadata input[readonly], .fixedMetadata textarea[readonly] {
+      background: #f1f3f5; color: #5b6470; border-color: #d1d5db;
+    }
+    .fixedMetadata textarea { min-height: 110px; }
+    @media (max-width: 1100px) { .mainGrid { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 900px) {
+      .hero, .shapeGrid, .two, .three { grid-template-columns: minmax(0, 1fr); }
+      .two > .field, .three > .field, .shapeGrid > .field { grid-row: auto; grid-template-rows: none; }
+      .shapeGrid > button { grid-column: auto; grid-row: auto; }
+      .statusGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .tabs { width: 100%; }
+      .tabBtn { flex: 1; }
+    }
+    @media (max-width: 900px) { .tabBtn { padding: 10px; white-space: nowrap; } }
+  
+    fieldset { min-width: 0; padding: 0; margin: 0; border: 0; }
+    [hidden] { display: none !important; }
+    .checkLabel { display: flex; gap: 10px; align-items: center; cursor: pointer; }
+    .checkLabel input { width: auto; accent-color: var(--brand); }
+    .subsection { border-top: 1px solid var(--line); padding-top: 18px; }
+    [aria-invalid="true"]:not([readonly]) { border-color: #dc2626; }
+    button:focus-visible, .fileBtn:focus-visible, select:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+    .fixedMetadata textarea[readonly] { background: #f1f3f5; color: #5b6470; }
+  </style>
+</head>
+<body>
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <div class="badges"><span class="badge primary">SAP Manufacturer</span><span class="badge">SHACL-driven helper</span><span class="badge">ORG &middot; FOAF &middot; vCard</span></div>
+      <h1>Single-page form per manufacturer RDF</h1>
+      <p>Compila, importa e genera la scheda di un produttore di strumenti. Nome e sito web sono obbligatori; contatti, indirizzo e collegamenti esterni sono facoltativi.</p>
+    </div>
+    <div class="statusGrid"><div class="statusBox"><span>Versione profilo</span><strong id="heroVersion">1.0.0</strong></div><div class="statusBox"><span>Stato</span><strong id="heroState" role="status">da compilare</strong></div></div>
+  </section>
+  <section class="card"><div class="cardContent">
+    <h2>Profilo SHACL di riferimento</h2>
+    <p class="sectionNote"><a href="https://w3id.org/cnr-ismar/sap/manufacturer/1.0.0/profile.ttl" target="_blank" rel="noopener noreferrer">profile.ttl</a> &middot; <code>https://w3id.org/cnr-ismar/sap/manufacturer/1.0.0/</code></p>
+    <p id="shapeStatus" class="smallStatus" role="status">Caricamento del profilo&hellip;</p>
+  </div></section>
+  <div class="tabs" role="tablist" aria-label="Sezioni del form">
+    <button id="tab-form" class="tabBtn active" data-tab="form" type="button" role="tab" aria-controls="panel-form" aria-selected="true">Form</button>
+    <button id="tab-validate" class="tabBtn" data-tab="validate" type="button" role="tab" aria-controls="panel-validate" aria-selected="false" tabindex="-1">Validazione</button>
+    <button id="tab-turtle" class="tabBtn" data-tab="turtle" type="button" role="tab" aria-controls="panel-turtle" aria-selected="false" tabindex="-1">Turtle</button>
+  </div>
+  <section id="panel-form" class="panel active" role="tabpanel" aria-labelledby="tab-form">
+    <div class="grid mainGrid">
+      <section class="card"><div class="cardContent grid">
+        <div class="inline" style="justify-content:space-between;flex-wrap:wrap">
+          <div><h2>Dati del manufacturer</h2><p class="sectionNote"><code>org:Organization</code> e <code>foaf:Organization</code> sono inclusi automaticamente.</p></div>
+          <div class="btnRow"><label id="uploadLabel" class="fileBtn" role="button" tabindex="0">&#8679; Carica Turtle locale<input id="ttlUpload" type="file" accept=".ttl,.txt,text/turtle"></label><button id="newBtn" class="secondary" type="button">Nuovo</button></div>
+        </div>
+        <p id="importStatus" class="smallStatus" role="status">Compila una nuova scheda oppure importa un file Turtle con un solo manufacturer del registry.</p>
+        <div class="field"><label for="resourceID">ID locale *</label><input id="resourceID" placeholder="sea-bird-scientific" required autocomplete="off" aria-describedby="resourceID-help"><p id="resourceID-help" class="help">Lettere, numeri, trattini e underscore; inizia con una lettera o un numero. Il namespace del registry viene aggiunto automaticamente.</p></div>
+        <p class="help">IRI del manufacturer: <code id="resourceAddress"></code></p>
+        <div class="grid two">
+          <div class="field"><label for="manufacturerName">Nome del manufacturer *</label><input id="manufacturerName" required autocomplete="organization" placeholder="Sea-Bird Scientific" aria-describedby="manufacturerName-help"><p id="manufacturerName-help" class="help"><code>foaf:name</code> &middot; Conserva il nome ufficiale, senza tradurre i nomi propri.</p></div>
+          <div class="field"><label for="nameLanguage">Lingua del nome</label><select id="nameLanguage" aria-describedby="nameLanguage-help"><option value="">Nome ufficiale, senza tag</option><option value="en">Inglese (@en)</option></select><p id="nameLanguage-help" class="help">Entrambe le forme sono ammesse dal profilo.</p></div>
+        </div>
+        <div class="field"><label for="website">Sito web *</label><input id="website" type="url" required autocomplete="url" placeholder="https://www.seabird.com/" aria-describedby="website-help"><p id="website-help" class="help"><code>foaf:homepage</code> &middot; Un indirizzo HTTP o HTTPS completo.</p></div>
+        <div class="grid two">
+          <div class="field"><label for="email">Email</label><input id="email" type="text" autocomplete="email" placeholder="info@example.org" aria-describedby="email-help"><p id="email-help" class="help"><code>vcard:hasEmail</code> &middot; Puoi inserire l'email oppure il suo IRI <code>mailto:</code>.</p></div>
+          <div class="field"><label for="phone">Telefono</label><input id="phone" type="text" autocomplete="tel" placeholder="+39-041-2407911" aria-describedby="phone-help"><p id="phone-help" class="help"><code>foaf:phone</code> &middot; Numero oppure IRI <code>tel:</code>. Gli spazi di separazione vengono rimossi.</p></div>
+        </div>
+        <div class="grid subsection">
+          <label class="checkLabel" for="includeAddress"><input id="includeAddress" type="checkbox">Includi un indirizzo postale</label>
+          <p class="help">Indirizzo vCard facoltativo e unico. I suoi componenti sono tutti opzionali; quelli vuoti vengono omessi.</p>
+          <fieldset id="addressFields" class="grid" disabled hidden>
+            <div class="field"><label for="street">Edificio, via e numero civico</label><input id="street" autocomplete="street-address" aria-describedby="street-help"><p id="street-help" class="help"><code>vcard:street-address</code> &middot; Edificio, via e civico nello stesso campo.</p></div>
+            <div class="grid two">
+              <div class="field"><label for="locality">Citt&agrave; / localit&agrave;</label><input id="locality" autocomplete="address-level2" aria-describedby="locality-help"><p id="locality-help" class="help"><code>vcard:locality</code></p></div>
+              <div class="field"><label for="region">Regione / provincia</label><input id="region" autocomplete="address-level1" aria-describedby="region-help"><p id="region-help" class="help"><code>vcard:region</code></p></div>
+            </div>
+            <div class="grid two">
+              <div class="field"><label for="postal">CAP / codice postale</label><input id="postal" autocomplete="postal-code" aria-describedby="postal-help"><p id="postal-help" class="help"><code>vcard:postal-code</code> &middot; Testo, per conservare zeri iniziali e codici alfanumerici.</p></div>
+              <div class="field"><label for="country">Paese</label><input id="country" autocomplete="country-name" placeholder="Italy" aria-describedby="country-help"><p id="country-help" class="help"><code>vcard:country-name</code> &middot; Nome del paese in inglese.</p></div>
+            </div>
+          </fieldset>
+        </div>
+        <div class="grid subsection">
+          <h3>Collegamenti esterni</h3>
+          <div class="field"><label for="sameAs">Identit&agrave; dell'organizzazione</label><textarea id="sameAs" spellcheck="false" placeholder="https://..." aria-describedby="sameAs-help"></textarea><p id="sameAs-help" class="help"><code>owl:sameAs</code> &middot; Un IRI per riga che identifichi esattamente la stessa organizzazione, non una societ&agrave; madre o un marchio.</p></div>
+          <div class="field"><label for="exactMatch">Equivalenze tra concetti</label><textarea id="exactMatch" spellcheck="false" placeholder="https://..." aria-describedby="exactMatch-help"></textarea><p id="exactMatch-help" class="help"><code>skos:exactMatch</code> &middot; Un IRI per riga. Usa questo campo solo per un mapping tra concetti; non viene generato automaticamente da <code>owl:sameAs</code>.</p></div>
+        </div>
+        <p class="help">* Campi obbligatori. Email, telefono, indirizzo e collegamenti esterni possono essere lasciati vuoti.</p>
+      </div></section>
+      <section class="card fixedMetadata"><div class="cardContent grid">
+        <div><h2>Metadati del documento</h2><p class="sectionNote">Descrivono il documento Turtle, distinto dal manufacturer. I valori fissi sono precompilati e non modificabili.</p><p class="help">IRI del documento: <code id="documentAddress"></code></p></div>
+        <div class="field"><label for="documentVersion">Versione del documento *</label><input id="documentVersion" required value="1.0.0" aria-describedby="documentVersion-help"><p id="documentVersion-help" class="help"><code>dcat:version</code> &middot; Versione di questa scheda, distinta dalla versione del profilo.</p></div>
+        <div class="field"><label for="created">Creazione del documento *</label><input id="created" required placeholder="2026-12-17T10:00:00Z" aria-describedby="created-help"><p id="created-help" class="help"><code>dcterms:created</code> &middot; Data e ora ISO 8601. Una nuova scheda usa l'ora corrente; all'importazione si conserva il valore esistente. Se manca, inseriscilo tu.</p></div>
+        <div class="field"><label for="modified">Ultima modifica del documento</label><input id="modified" readonly aria-describedby="modified-help"><p id="modified-help" class="help"><code>dcterms:modified</code> &middot; Aggiornata automaticamente quando modifichi o importi la scheda.</p></div>
+        <div class="field"><label for="fixedLicense">Licenza</label><input id="fixedLicense" readonly></div>
+        <div class="field"><label for="creator">Autore / ORCID *</label><select id="creator" required><option value="">Seleziona autore</option><option value="https://orcid.org/0009-0000-9657-919X">Federico Bellati — 0009-0000-9657-919X</option><option value="https://orcid.org/0000-0002-7997-219X">Alessandro Oggioni — 0000-0002-7997-219X</option></select></div>
+        <div class="grid two">
+          <div class="field"><label for="fixedContact">Contatto dei metadati</label><input id="fixedContact" readonly></div>
+          <div class="field"><label for="fixedEmail">Email del contatto</label><input id="fixedEmail" readonly></div>
+        </div>
+        <div class="field"><label for="fixedPublisher">Editore / publisher</label><input id="fixedPublisher" readonly><p id="publisherROR" class="help"></p></div>
+        <div class="field"><label for="fixedRights">Diritti</label><textarea id="fixedRights" readonly></textarea></div>
+        <div class="field"><label for="fixedAccess">Condizioni di accesso</label><input id="fixedAccess" readonly></div>
+        <div class="field"><label for="fixedConformance">Profilo di conformit&agrave;</label><input id="fixedConformance" readonly></div>
+        <div class="grid subsection">
+          <h3>Provenienza, facoltativa</h3>
+          <div class="field"><label for="source">Fonti del record</label><textarea id="source" placeholder="https://..." spellcheck="false" aria-describedby="source-help"></textarea><p id="source-help" class="help"><code>dcterms:source</code> &middot; Un IRI per riga.</p></div>
+          <div class="field"><label for="generated">Data di generazione del record sorgente</label><input id="generated" placeholder="2024-02-05T14:46:06Z" aria-describedby="generated-help"><p id="generated-help" class="help"><code>prov:generatedAtTime</code> &middot; Data e ora ISO 8601 opzionali; non &egrave; la data di fondazione del manufacturer.</p></div>
+        </div>
+      </div></section>
+    </div>
+  </section>
+  <section id="panel-validate" class="panel" role="tabpanel" aria-labelledby="tab-validate" hidden><div class="card"><div class="cardContent grid">
+    <h2>Controlli del modulo</h2>
+    <p class="sectionNote">Il modulo verifica le regole del profilo incorporato e la corrispondenza tra entit&agrave; e documento. Il report del file originale resta distinto da quello del Turtle generato. Per una validazione SHACL completa usa anche un validatore esterno con <code>profile.ttl</code>.</p>
+    <div id="validationResult" aria-live="polite"></div><div id="importValidationResult" aria-live="polite" hidden></div>
+  </div></div></section>
+  <section id="panel-turtle" class="panel" role="tabpanel" aria-labelledby="tab-turtle" hidden><div class="card"><div class="cardContent grid">
+    <div class="inline" style="justify-content:space-between;flex-wrap:wrap"><h2>Turtle generato</h2><div class="btnRow"><button id="copyBtn" class="secondary" type="button" disabled>&#10697; Copia Turtle</button><button id="downloadBtn" type="button" disabled>&darr; Scarica .ttl</button></div></div>
+    <label class="help" for="turtleOutput">Anteprima del record. Copia e download sono abilitati solo dopo il superamento dei controlli del modulo.</label>
+    <textarea id="turtleOutput" class="turtleArea mono" readonly spellcheck="false"></textarea><p id="exportStatus" class="smallStatus" role="status"></p>
+  </div></div></section>
+  <noscript><p class="alert err">Attiva JavaScript per compilare il modulo.</p></noscript>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/n3@1.26.0/browser/n3.min.js"></script>
+<script id="embedded-profile" type="text/turtle">
+# CNR ISMAR - Manufacturer Application Profile 1.0.0
+# Administrative metadata follows the Organization profile and registry.
+# Validate instance data separately from this shapes graph, without ontology imports.
+# Requires SHACL Core and SHACL-SPARQL; all used SHACL terms are also defined in SHACL 1.2.
+# Cardinalities, fixed metadata and IRI patterns are local profile rules.
+# Only shape identifiers are local; no new domain classes or data properties are defined.
+# FOAF 0.99: Organization is stable; name and phone are defined with testing status.
+# vCard terms are defined in the W3C vCard RDF Interest Group Note, not only in examples.
+# skos:exactMatch is a concept mapping, not an alternative spelling of owl:sameAs.
+# Official names and address strings preserve their spelling; explanatory literals use English.
+# Missing optional information is omitted; do not generate empty mailto: or tel: IRIs.
+
+@prefix manreg:   <https://w3id.org/cnr-ismar/manufacturers-registry/> .
+@prefix sapman:   <https://w3id.org/cnr-ismar/sap/manufacturer/1.0.0/> .
+@prefix manshape: <https://w3id.org/cnr-ismar/sap/manufacturer/1.0.0/profile.ttl#> .
+@prefix org:      <http://www.w3.org/ns/org#> .
+@prefix prof:     <http://www.w3.org/ns/dx/prof/> .
+@prefix sh:       <http://www.w3.org/ns/shacl#> .
+@prefix rdf:      <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:     <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix dcterms:  <http://purl.org/dc/terms/> .
+@prefix dcat:     <http://www.w3.org/ns/dcat#> .
+@prefix vcard:    <http://www.w3.org/2006/vcard/ns#> .
+@prefix orcid:    <https://orcid.org/> .
+@prefix prov:     <http://www.w3.org/ns/prov#> .
+@prefix foaf:     <http://xmlns.com/foaf/0.1/> .
+@prefix owl:      <http://www.w3.org/2002/07/owl#> .
+@prefix skos:     <http://www.w3.org/2004/02/skos/core#> .
+@prefix xsd:      <http://www.w3.org/2001/XMLSchema#> .
+
+# Profile metadata
+sapman:
+    a prof:Profile ;
+    dcterms:title "CNR ISMAR Semantic Application Profile for Manufacturers"@en ;
+    dcterms:description "Application profile for describing instrument manufacturers as organizations, with one mandatory name and website, optional contact details and a vCard address, and separate document-level administrative metadata."@en ;
+    dcterms:identifier "cnr-ismar-sap-manufacturer-1.0.0" ;
+    dcat:version "1.0.0" ;
+    dcterms:issued "2026-12-17"^^xsd:date ;
+    dcterms:publisher [ a prov:Agent, prov:Organization, foaf:Organization ; foaf:name "Istituto di Scienze Marine del Consiglio Nazionale delle Ricerche" ; owl:sameAs <https://ror.org/02hdf6119> ] ;
+    dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
+    dcterms:creator orcid:0009-0000-9657-919X ;
+    dcat:contactPoint [ a vcard:Individual ; vcard:fn "Federico Bellati" ; vcard:hasEmail <mailto:federico.bellati@cnr.it> ] ;
+    dcterms:conformsTo <https://www.w3.org/TR/shacl/> ;
+    dcterms:hasPart manshape:ManufacturerShape, manshape:AddressShape, manshape:MetadataDocumentShape .
+
+# Manufacturer entity: its IRI has no .ttl suffix.
+manshape:ManufacturerShape
+    a sh:NodeShape ;
+    dcterms:isPartOf sapman: ;
+    sh:name "Manufacturer"@en ;
+    sh:description "An instrument manufacturer explicitly typed as org:Organization and foaf:Organization. Exactly one name and HTTP(S) website are mandatory. Email, telephone and postal address are optional single values. External links are optional and repeatable. Additional types and properties are allowed. Administrative metadata belongs to the separate document whose IRI is the manufacturer IRI followed by .ttl."@en ;
+    sh:targetClass org:Organization ;
+    sh:nodeKind sh:IRI ;
+    sh:pattern "^https://w3id[.]org/cnr-ismar/manufacturers-registry/[A-Za-z0-9][A-Za-z0-9_-]*$" ;
+    sh:message "The manufacturer IRI must be https://w3id.org/cnr-ismar/manufacturers-registry/{ID}; ID starts with a letter or number and contains only letters, numbers, hyphens or underscores."@en ;
+    sh:property [ sh:path rdf:type ; sh:hasValue org:Organization ; sh:name "Organization type"@en ; sh:order 0 ] ;
+    sh:property [ sh:path rdf:type ; sh:hasValue foaf:Organization ; sh:name "FOAF organization type"@en ; sh:order 0 ] ;
+    sh:property [ sh:path foaf:name ; sh:name "Manufacturer name"@en ; sh:description "Exactly one non-empty official manufacturer name. Untagged proper names and English language-tagged names are accepted; official spelling is preserved."@en ; sh:order 1 ; sh:minCount 1 ; sh:maxCount 1 ; sh:or ( [ sh:datatype xsd:string ] [ sh:datatype rdf:langString ; sh:languageIn ( "en" ) ] ) ; sh:minLength 1 ; sh:pattern "\\S" ; sh:message "Provide exactly one non-empty foaf:name, as a plain string or with @en."@en ] ;
+    sh:property [ sh:path foaf:homepage ; sh:name "Website"@en ; sh:description "Exactly one HTTP or HTTPS IRI for the manufacturer website. Reachability is not checked."@en ; sh:order 2 ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:pattern "^https?://[^/?#\\s<>\"{}|^`\\\\]+[^\\s<>\"{}|^`\\\\]*$" ; sh:message "Provide exactly one absolute HTTP or HTTPS website IRI."@en ] ;
+    sh:property [ sh:path vcard:hasEmail ; sh:name "Email"@en ; sh:description "Optional single mailto IRI for the manufacturer email. This is separate from the metadata document contact point. The check is syntactic, not a complete email-address validator."@en ; sh:order 3 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:pattern "^mailto:[^\\s@<>]+@[^\\s@<>]+$" ; sh:message "When supplied, the manufacturer email must be one non-empty mailto IRI containing an address."@en ] ;
+    sh:property [ sh:path foaf:phone ; sh:name "Telephone"@en ; sh:description "Optional single tel IRI, retaining the source profile property. The check requires a telephone number, without imposing a country-specific format or full RFC 3966 validation."@en ; sh:order 4 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:pattern "^tel:[^\\s<>]*[0-9][^\\s<>]*$" ; sh:message "When supplied, the telephone must be one tel IRI containing a number; an empty tel: or tel:NA is not accepted."@en ] ;
+    sh:property [ sh:path vcard:hasAddress ; sh:name "Postal address"@en ; sh:description "Optional single postal address described in the same graph with vcard:Address. Building, street and street number share vcard:street-address; the old addr:deliveryPoint and addr:location layers are not generated."@en ; sh:order 5 ; sh:maxCount 1 ; sh:nodeKind sh:BlankNodeOrIRI ; sh:node manshape:AddressShape ; sh:message "Provide at most one postal-address resource conforming to AddressShape."@en ] ;
+    sh:property [ sh:path owl:sameAs ; sh:name "Same organization"@en ; sh:description "Optional repeatable IRI identifying exactly the same organization, not a parent company, brand, related organization or merely a matching vocabulary concept. Semantic identity must be checked by the record author."@en ; sh:order 6 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path skos:exactMatch ; sh:name "Exact concept mapping"@en ; sh:description "Optional repeatable concept mapping retained from the source records. SKOS entails that both endpoints are concepts. Use only when this interpretation is intentional; this property is not interchangeable with owl:sameAs and neither link is generated from the other."@en ; sh:order 7 ; sh:nodeKind sh:IRI ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "The manufacturer must have its metadata document at its IRI followed by .ttl, conforming to this application profile, in the same data graph."@en ;
+        sh:select """
+            PREFIX dcterms: <http://purl.org/dc/terms/>
+            SELECT $this WHERE {
+                FILTER NOT EXISTS {
+                    BIND(IRI(CONCAT(STR($this), ".ttl")) AS ?document)
+                    ?document dcterms:conformsTo <https://w3id.org/cnr-ismar/sap/manufacturer/1.0.0/> .
+                }
+            }
+        """ ;
+    ] .
+
+# Optional vCard address. Every address component is optional and single.
+manshape:AddressShape
+    a sh:NodeShape ;
+    dcterms:isPartOf sapman: ;
+    sh:name "Postal address"@en ;
+    sh:description "Postal address using defined vCard RDF terms. Each component is optional and single; supplied components must be non-empty strings. Preserve official address spellings and use English country names. Country names are not ISO country codes, and no national postcode or telephone conventions are imposed."@en ;
+    sh:nodeKind sh:BlankNodeOrIRI ;
+    sh:property [ sh:path rdf:type ; sh:hasValue vcard:Address ; sh:name "Address type"@en ; sh:order 0 ] ;
+    sh:property [ sh:path vcard:street-address ; sh:name "Street address"@en ; sh:description "Building, street name and street number in one address string."@en ; sh:order 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ; sh:pattern "\\S" ] ;
+    sh:property [ sh:path vcard:locality ; sh:name "City or town"@en ; sh:order 2 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ; sh:pattern "\\S" ] ;
+    sh:property [ sh:path vcard:region ; sh:name "Region or province"@en ; sh:order 3 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ; sh:pattern "\\S" ] ;
+    sh:property [ sh:path vcard:postal-code ; sh:name "Postal code"@en ; sh:order 4 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ; sh:pattern "\\S" ] ;
+    sh:property [ sh:path vcard:country-name ; sh:name "Country name"@en ; sh:order 5 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ; sh:pattern "\\S" ] .
+
+# Instance-document administrative metadata, following the Organization registry.
+# This is separate from the profile metadata above and from manufacturer contact details.
+manshape:MetadataDocumentShape
+    a sh:NodeShape ;
+    dcterms:isPartOf sapman: ;
+    sh:name "Metadata document"@en ;
+    sh:description "Administrative metadata about one manufacturer Turtle record. The document IRI is the manufacturer IRI followed by .ttl. As in the Organization registry, no extra document class or document-to-entity predicate is required. Common administrative fields retain the Organization profile rules; optional source and source-generation time preserve source-record provenance."@en ;
+    sh:targetSubjectsOf dcterms:conformsTo, dcterms:license, dcterms:creator, dcat:contactPoint, dcterms:publisher, dcterms:rights, dcterms:accessRights, dcat:version, dcterms:created, dcterms:modified, dcterms:source, prov:generatedAtTime ;
+    sh:nodeKind sh:IRI ;
+    sh:pattern "^https://w3id[.]org/cnr-ismar/manufacturers-registry/[A-Za-z0-9][A-Za-z0-9_-]*[.]ttl$" ;
+    sh:not [ sh:class org:Organization ] ;
+    sh:message "Administrative metadata must belong to https://w3id.org/cnr-ismar/manufacturers-registry/{ID}.ttl, separately from the manufacturer."@en ;
+    sh:property [ sh:path dcterms:license ; sh:name "License"@en ; sh:order 1 ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:hasValue <https://creativecommons.org/licenses/by/4.0/> ] ;
+    sh:property [ sh:path dcterms:creator ; sh:name "Creator"@en ; sh:description "Metadata-record creator, selected from the authorized ORCIDs. This does not identify the manufacturer or assert authorship of the physical instruments."@en ; sh:order 2 ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:in ( orcid:0009-0000-9657-919X orcid:0000-0002-7997-219X ) ] ;
+    sh:property [
+        sh:path dcat:contactPoint ; sh:name "Metadata contact point"@en ; sh:order 3 ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:BlankNodeOrIRI ;
+        sh:node [
+            a sh:NodeShape ;
+            sh:property [ sh:path rdf:type ; sh:hasValue vcard:Individual ] ;
+            sh:property [ sh:path vcard:fn ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:hasValue "Federico Bellati" ] ;
+            sh:property [ sh:path vcard:hasEmail ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:hasValue <mailto:federico.bellati@cnr.it> ] ;
+        ] ;
+    ] ;
+    sh:property [
+        sh:path dcterms:publisher ; sh:name "Publisher"@en ; sh:order 4 ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:BlankNodeOrIRI ;
+        sh:node [
+            a sh:NodeShape ;
+            sh:property [ sh:path rdf:type ; sh:hasValue prov:Agent ] ;
+            sh:property [ sh:path rdf:type ; sh:hasValue prov:Organization ] ;
+            sh:property [ sh:path rdf:type ; sh:hasValue foaf:Organization ] ;
+            sh:property [ sh:path foaf:name ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:hasValue "Istituto di Scienze Marine del Consiglio Nazionale delle Ricerche" ] ;
+            sh:property [ sh:path owl:sameAs ; sh:minCount 1 ; sh:nodeKind sh:IRI ; sh:hasValue <https://ror.org/02hdf6119> ] ;
+        ] ;
+    ] ;
+    sh:property [ sh:path dcterms:rights ; sh:name "Rights"@en ; sh:description "Fixed metadata-only license statement. Its trailing space is retained for compatibility with the Organization registry."@en ; sh:order 5 ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype rdf:langString ; sh:languageIn ( "en" ) ; sh:hasValue "The licence (dcterms:license) applies to this metadata record only; "@en ] ;
+    sh:property [ sh:path dcterms:accessRights ; sh:name "Access rights"@en ; sh:order 6 ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:hasValue <http://publications.europa.eu/resource/authority/access-right/PUBLIC> ] ;
+    sh:property [ sh:path dcat:version ; sh:name "Document version"@en ; sh:description "Version of this metadata document, independent of the application profile version."@en ; sh:order 7 ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ; sh:pattern "\\S" ] ;
+    sh:property [ sh:path dcterms:created ; sh:name "Document creation date"@en ; sh:description "Creation date and time of the manufacturer metadata record, not of the manufacturer organization."@en ; sh:order 8 ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
+    sh:property [ sh:path dcterms:modified ; sh:name "Document modification date"@en ; sh:description "Last modification date and time of the manufacturer metadata record."@en ; sh:order 9 ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
+    sh:property [ sh:path dcterms:conformsTo ; sh:name "Application profile conformance"@en ; sh:order 10 ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:hasValue sapman: ] ;
+    sh:property [ sh:path rdfs:seeAlso ; sh:name "SHACL profile file"@en ; sh:description "Optional explicit link to the SHACL file, as used in Organization registry records."@en ; sh:order 11 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:in ( sapman:profile.ttl ) ] ;
+    sh:property [ sh:path dcterms:source ; sh:name "Source"@en ; sh:description "Optional repeatable source-document IRI for the metadata record."@en ; sh:order 12 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path prov:generatedAtTime ; sh:name "Source record generation time"@en ; sh:description "Optional original record-generation timestamp retained from source metadata. It describes the record, not the foundation of the manufacturer organization."@en ; sh:order 13 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "The metadata document must describe a manufacturer with both required organization types at the corresponding IRI without .ttl in the same data graph."@en ;
+        sh:select """
+            PREFIX org: <http://www.w3.org/ns/org#>
+            PREFIX foaf: <http://xmlns.com/foaf/0.1/>
+            SELECT $this WHERE {
+                FILTER NOT EXISTS {
+                    ?manufacturer a org:Organization, foaf:Organization .
+                    FILTER(STR($this) = CONCAT(STR(?manufacturer), ".ttl"))
+                }
+            }
+        """ ;
+    ] .
+</script>
+<script id="manufacturer-form-app">
+(() => {
+'use strict';
+if (typeof N3 === 'undefined') {
+  document.getElementById('shapeStatus').textContent = "Impossibile caricare N3. Verifica la connessione Internet e l\u0027accesso a cdn.jsdelivr.net, poi ricarica la pagina.";
+  document.getElementById('shapeStatus').className = 'alert err';
+  return;
+}
+// Form logic.
+const $ = id => document.getElementById(id);
+const NS = {rdf:'http://www.w3.org/1999/02/22-rdf-syntax-ns#',rdfs:'http://www.w3.org/2000/01/rdf-schema#',sh:'http://www.w3.org/ns/shacl#',org:'http://www.w3.org/ns/org#',foaf:'http://xmlns.com/foaf/0.1/',vcard:'http://www.w3.org/2006/vcard/ns#',dcterms:'http://purl.org/dc/terms/',dcat:'http://www.w3.org/ns/dcat#',prov:'http://www.w3.org/ns/prov#',owl:'http://www.w3.org/2002/07/owl#',skos:'http://www.w3.org/2004/02/skos/core#',xsd:'http://www.w3.org/2001/XMLSchema#',sapman:'https://w3id.org/cnr-ismar/sap/manufacturer/1.0.0/',manreg:'https://w3id.org/cnr-ismar/manufacturers-registry/'};
+const DF = N3.DataFactory, nn = DF.namedNode, SH = NS.sh, SHAPE = NS.sapman + 'profile.ttl#';
+const MAKER = nn(SHAPE+'ManufacturerShape'), ADDRESS = nn(SHAPE+'AddressShape'), DOC = nn(SHAPE+'MetadataDocumentShape');
+const shapes = new N3.Store(new N3.Parser({format:'text/turtle'}).parse($('embedded-profile').textContent));
+const LABELS = {[NS.foaf+'name']:'Nome del manufacturer',[NS.foaf+'homepage']:'Sito web',[NS.vcard+'hasEmail']:'Email',[NS.foaf+'phone']:'Telefono',[NS.vcard+'hasAddress']:'Indirizzo',[NS.vcard+'street-address']:'Via e civico',[NS.vcard+'locality']:'Localita',[NS.vcard+'region']:'Regione',[NS.vcard+'postal-code']:'Codice postale',[NS.vcard+'country-name']:'Paese',[NS.owl+'sameAs']:'Identita organizzazione',[NS.skos+'exactMatch']:'Mapping tra concetti',[NS.dcterms+'creator']:'Autore / ORCID',[NS.dcat+'version']:'Versione documento',[NS.dcterms+'created']:'Creazione documento',[NS.dcterms+'modified']:'Ultima modifica',[NS.dcterms+'source']:'Fonti del record',[NS.prov+'generatedAtTime']:'Generazione record sorgente'};
+const TEXT_IDS = ['manufacturerName','nameLanguage','website','email','phone','street','locality','region','postal','country','sameAs','exactMatch','creator','documentVersion','created','modified','source','generated'];
+const ADDRESS_FIELDS = {street:'street-address',locality:'locality',region:'region',postal:'postal-code',country:'country-name'};
+let imported = null, output = '', ready = false, loading = false;
+const nowUTC = () => new Date().toISOString();
+const clean = value => String(value ?? '').trim();
+const lines = value => String(value || '').split(/\r?\n/).map(clean).filter(Boolean);
+const idValid = value => /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(value);
+const iriValid = value => /^[A-Za-z][A-Za-z0-9+.-]*:[^\s<>"{}|^\x60\\]*$/u.test(value) && !/%(?![0-9a-f]{2})/i.test(value) && !/[\u0000-\u0020\u007f-\u009f]/u.test(value);
+const objects = (store,subject,path) => store.getObjects(subject,nn(path),null);
+const one = (shape,key) => objects(shapes,shape,SH+key)[0];
+const properties = shape => objects(shapes,shape,SH+'property').sort((a,b) => Number(one(a,'order')?.value || 0)-Number(one(b,'order')?.value || 0));
+const list = head => { const result=[]; while(head && head.value !== NS.rdf+'nil') { result.push(objects(shapes,head,NS.rdf+'first')[0]); head=objects(shapes,head,NS.rdf+'rest')[0]; } return result; };
+const propertyFor = (shape,path) => properties(shape).find(p => one(p,'path')?.value === path);
+const fixed = (shape,path) => one(propertyFor(shape,path),'hasValue');
+function dateTimeValid(value) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d+)?(Z|[+-](?:0\d|1[0-3]):[0-5]\d|[+-]14:00)?$/.exec(value);
+  if (!m) return false;
+  const y=+m[1], month=+m[2], day=+m[3], h=+m[4], minute=+m[5], second=+m[6];
+  const days=[31,y%4===0 && (y%100!==0 || y%400===0) ? 29 : 28,31,30,31,30,31,31,30,31,30,31];
+  return month>=1 && month<=12 && day>=1 && day<=days[month-1] && minute<=59 && second<=59 && (h<=23 || h===24 && minute===0 && second===0 && !/[1-9]/.test(m[7] || ''));
+}
+function nodeIssues(data,node,shape,label) {
+  const issues=[], kind=one(shape,'nodeKind')?.value, datatype=one(shape,'datatype'), pattern=one(shape,'pattern');
+  if (kind===SH+'IRI' && (node.termType!=='NamedNode' || !iriValid(node.value))) issues.push(label+': IRI assoluto non valido.');
+  if (kind===SH+'BlankNodeOrIRI' && !['NamedNode','BlankNode'].includes(node.termType)) issues.push(label+': occorre un nodo IRI o anonimo.');
+  if (datatype && (node.termType!=='Literal' || node.datatype.value!==datatype.value)) issues.push(label+': tipo di valore non ammesso.');
+  if (datatype?.value===NS.xsd+'dateTime' && !dateTimeValid(node.value)) issues.push(label+': data e ora ISO 8601 non valide.');
+  if (pattern && !new RegExp(pattern.value,one(shape,'flags')?.value || '').test(node.value)) issues.push(label+': formato non conforme al profilo.');
+  const minimum=one(shape,'minLength');
+  if (minimum && [...node.value].length<Number(minimum.value)) issues.push(label+': testo troppo corto.');
+  const allowed=one(shape,'in'), languages=one(shape,'languageIn'), alternatives=one(shape,'or'), type=one(shape,'class'), excluded=one(shape,'not'), nested=one(shape,'node');
+  if (allowed && !list(allowed).some(term=>node.equals(term))) issues.push(label+': valore non ammesso dal profilo.');
+  if (languages && (node.termType!=='Literal' || !list(languages).some(term=>(node.language || '').toLowerCase()===term.value.toLowerCase()))) issues.push(label+': lingua non ammessa dal profilo.');
+  if (alternatives && !list(alternatives).some(branch=>nodeIssues(data,node,branch,label).length===0)) issues.push(label+': tipo o lingua non ammessi (nome ufficiale senza tag oppure @en).');
+  if (type && !data.countQuads(node,nn(NS.rdf+'type'),type,null)) issues.push(label+': tipo RDF richiesto assente.');
+  if (excluded && nodeIssues(data,node,excluded,label).length===0) issues.push(label+': i metadati devono essere separati dal manufacturer.');
+  if (nested) issues.push(...nodeIssues(data,node,nested,label));
+  for (const property of properties(shape)) {
+    const path=one(property,'path').value, values=objects(data,node,path), name=LABELS[path] || one(property,'name')?.value || path;
+    const min=one(property,'minCount'), max=one(property,'maxCount'), required=one(property,'hasValue');
+    if (min && values.length<Number(min.value)) issues.push(name+': valore obbligatorio.');
+    if (max && values.length>Number(max.value)) issues.push(name+': troppi valori.');
+    if (required && !values.some(value=>value.equals(required))) issues.push(name+': valore fisso o tipo RDF richiesto assente.');
+    for (const value of values) issues.push(...nodeIssues(data,value,property,name));
+  }
+  return issues;
+}
+function checkGraph(data,resource) {
+  const issues=[], makers=new Map([[resource.id,resource]]), documents=new Map();
+  for (const node of data.getSubjects(nn(NS.rdf+'type'),nn(NS.org+'Organization'),null)) makers.set(node.id,node);
+  for (const maker of makers.values()) {
+    issues.push(...nodeIssues(data,maker,MAKER,'Manufacturer'));
+    if (!data.countQuads(nn(maker.value+'.ttl'),nn(NS.dcterms+'conformsTo'),nn(NS.sapman),null)) issues.push("Manca il documento amministrativo all'IRI del manufacturer seguito da .ttl, con la conformita al profilo.");
+  }
+  for (const predicate of objects(shapes,DOC,SH+'targetSubjectsOf')) for (const subject of data.getSubjects(predicate,null,null)) documents.set(subject.id,subject);
+  for (const doc of documents.values()) {
+    issues.push(...nodeIssues(data,doc,DOC,'Documento'));
+    const maker=nn(doc.value.endsWith('.ttl') ? doc.value.slice(0,-4) : doc.value);
+    if (!data.countQuads(maker,nn(NS.rdf+'type'),nn(NS.org+'Organization'),null) || !data.countQuads(maker,nn(NS.rdf+'type'),nn(NS.foaf+'Organization'),null)) issues.push('Documento: manca il manufacturer corrispondente con entrambi i tipi di organizzazione.');
+  }
+  return [...new Set(issues)];
+}
+function setValues(data,subject,path,values) {
+  data.removeQuads(data.getQuads(subject,nn(path),null,null));
+  for (const value of values) data.addQuad(subject,nn(path),value);
+}
+function freshBlank(data) {
+  let node=DF.blankNode();
+  while(data.countQuads(node,null,null,null) || data.countQuads(null,null,node,null)) node=DF.blankNode();
+  return node;
+}
+function applyFixed(data,node,shape) {
+  for (const property of properties(shape)) {
+    const path=one(property,'path').value, value=one(property,'hasValue'), childShape=one(property,'node');
+    if (childShape) {
+      const current=objects(data,node,path)[0];
+      if (!current && !Number(one(property,'minCount')?.value || 0)) continue;
+      const child=current && ['NamedNode','BlankNode'].includes(current.termType) ? current : freshBlank(data);
+      setValues(data,node,path,[child]); applyFixed(data,child,childShape);
+    } else if (value) {
+      if (one(property,'maxCount')) setValues(data,node,path,[value]);
+      else data.addQuad(node,nn(path),value);
+    }
+  }
+}
+function buildGraph(values,original=null) {
+  const resource=nn(NS.manreg+clean(values.resourceID)), doc=nn(resource.value+'.ttl'), renamed=new Map();
+  if (original) {
+    renamed.set(original.resource.id,resource);
+    if (!original.header.equals(original.resource)) renamed.set(original.header.id,doc);
+  }
+  const rename=term=>renamed.get(term.id) || term;
+  const data=new N3.Store(original ? original.data.getQuads(null,null,null,null).map(q=>DF.quad(rename(q.subject),q.predicate,rename(q.object),q.graph)) : []);
+  if (original?.header.equals(original.resource)) for (const property of properties(DOC)) data.removeQuads(data.getQuads(resource,one(property,'path'),null,null));
+  for (const path of [NS.dcat+'contactPoint',NS.dcterms+'publisher']) {
+    const prior=original && objects(original.data,original.header,path)[0];
+    if (prior && ['NamedNode','BlankNode'].includes(prior.termType)) setValues(data,doc,path,[rename(prior)]);
+  }
+  applyFixed(data,resource,MAKER);
+  setValues(data,resource,NS.foaf+'name',clean(values.manufacturerName) ? [values.nameLanguage ? DF.literal(clean(values.manufacturerName),values.nameLanguage) : DF.literal(clean(values.manufacturerName))] : []);
+  setValues(data,resource,NS.foaf+'homepage',clean(values.website) ? [nn(clean(values.website))] : []);
+  const email=clean(values.email), phone=clean(values.phone).replace(/\s+/g,'');
+  setValues(data,resource,NS.vcard+'hasEmail',email ? [nn('mailto:'+email.replace(/^mailto:/i,''))] : []);
+  setValues(data,resource,NS.foaf+'phone',phone ? [nn('tel:'+phone.replace(/^tel:/i,''))] : []);
+  for (const [id,path] of [['sameAs',NS.owl+'sameAs'],['exactMatch',NS.skos+'exactMatch']]) setValues(data,resource,path,lines(values[id]).map(nn));
+  const oldAddresses=objects(data,resource,NS.vcard+'hasAddress');
+  const existing=original?.address && rename(original.address);
+  const address=values.includeAddress ? existing && ['NamedNode','BlankNode'].includes(existing.termType) ? existing : freshBlank(data) : null;
+  setValues(data,resource,NS.vcard+'hasAddress',address ? [address] : []);
+  if (address) {
+    applyFixed(data,address,ADDRESS);
+    for (const [id,local] of Object.entries(ADDRESS_FIELDS)) setValues(data,address,NS.vcard+local,clean(values[id]) ? [DF.literal(clean(values[id]))] : []);
+  }
+  for (const node of oldAddresses) if (!node.equals(address) && !data.countQuads(null,null,node,null)) data.removeQuads(data.getQuads(node,null,null,null));
+  applyFixed(data,doc,DOC);
+  setValues(data,doc,NS.dcterms+'creator',clean(values.creator) ? [nn(clean(values.creator))] : []);
+  setValues(data,doc,NS.dcat+'version',clean(values.documentVersion) ? [DF.literal(clean(values.documentVersion))] : []);
+  for (const id of ['created','modified']) setValues(data,doc,NS.dcterms+id,clean(values[id]) ? [DF.literal(clean(values[id]),nn(NS.xsd+'dateTime'))] : []);
+  setValues(data,doc,NS.rdfs+'seeAlso',[nn(NS.sapman+'profile.ttl')]);
+  setValues(data,doc,NS.dcterms+'source',lines(values.source).map(nn));
+  setValues(data,doc,NS.prov+'generatedAtTime',clean(values.generated) ? [DF.literal(clean(values.generated),nn(NS.xsd+'dateTime'))] : []);
+  return {data,resource,doc};
+}
+function serializeGraph(data,prefixes={}) {
+  const writer=new N3.Writer({prefixes:{...prefixes,...NS}}), version=objects(shapes,nn(NS.sapman),NS.dcat+'version')[0].value;
+  const pending=[...new Map(data.getObjects(null,null,null).filter(t=>t.termType==='BlankNode'&&data.countQuads(null,null,t,null)===1).map(t=>[t.value,t])).values()];
+  const inline=new Map(), compact=t=>t.termType==='BlankNode'&&inline.has(t.value) ? inline.get(t.value) : t;
+  while(pending.length) {
+    const index=pending.findIndex(t=>!data.getQuads(t,null,null,null).some(q=>pending.some(other=>other.equals(q.object))));
+    if(index<0) break;
+    const [node]=pending.splice(index,1); inline.set(node.value,writer.blank(data.getQuads(node,null,null,null).map(q=>({predicate:q.predicate,object:compact(q.object)}))));
+  }
+  for(const q of data.getQuads(null,null,null,null)) if([q.subject,q.object].some(t=>t.termType==='BlankNode'&&!inline.has(t.value))) throw new Error('Impossibile annidare tutti i nodi anonimi senza modificare il grafo (nodi condivisi, ciclici o non collegati).');
+  for(const q of data.getQuads(null,null,null,null)) if(q.subject.termType!=='BlankNode') writer.addQuad(q.subject,q.predicate,compact(q.object),q.graph);
+  let text='', failure;
+  writer.end((error,result)=>{ failure=error; text=result; });
+  if (failure) throw failure;
+  return '# Generated by SAP Manufacturer single-page form\n# Profile URL: '+NS.sapman+'profile.ttl\n# Profile version: '+version+'\n\n'+text;
+}
+function parseRecord(text,filename='record.ttl',expectedId=null) {
+  const prefixes={}, data=new N3.Store(new N3.Parser({baseIRI:NS.manreg+encodeURIComponent(filename),format:'text/turtle'}).parse(text,null,(prefix,namespace)=>{ prefixes[prefix]=namespace.value; }));
+  const candidates=new Map();
+  const eligible=node=>node.termType==='NamedNode' && node.value.startsWith(NS.manreg) && idValid(node.value.slice(NS.manreg.length));
+  for (const node of data.getSubjects(nn(NS.rdf+'type'),nn(NS.org+'Organization'),null)) if (eligible(node)) candidates.set(node.id,node);
+  if (!candidates.size) {
+    const nested=new Set([NS.vcard+'hasAddress',NS.dcat+'contactPoint',NS.dcterms+'publisher'].flatMap(path=>data.getObjects(null,nn(path),null).map(node=>node.id)));
+    for (const path of [NS.foaf+'name',NS.foaf+'homepage']) for (const node of data.getSubjects(nn(path),null,null)) if (eligible(node) && !nested.has(node.id)) candidates.set(node.id,node);
+  }
+  if (candidates.size!==1) throw new Error('Il file deve descrivere un solo manufacturer con IRI '+NS.manreg+'{ID}.');
+  const resource=[...candidates.values()][0], id=resource.value.slice(NS.manreg.length);
+  if (expectedId!==null && id!==expectedId) throw new Error("Il manufacturer ricevuto non corrisponde all\u0027ID richiesto.");
+  const doc=nn(resource.value+'.ttl'), headers=new Map();
+  for (const predicate of objects(shapes,DOC,SH+'targetSubjectsOf')) for (const subject of data.getSubjects(predicate,null,null)) if (!subject.equals(resource)) headers.set(subject.id,subject);
+  if (!data.countQuads(doc,null,null,null) && headers.size>1) throw new Error('Il file contiene piu intestazioni amministrative e non e possibile scegliere quella della scheda.');
+  const header=data.countQuads(doc,null,null,null) ? doc : headers.size===1 ? [...headers.values()][0] : objects(data,resource,NS.dcterms+'license').length ? resource : doc;
+  const address=objects(data,resource,NS.vcard+'hasAddress')[0], get=(node,path)=>node ? objects(data,node,path)[0]?.value || '' : '';
+  const name=objects(data,resource,NS.foaf+'name')[0];
+  const values={resourceID:id,manufacturerName:name?.value || '',nameLanguage:name?.language || '',website:get(resource,NS.foaf+'homepage'),email:get(resource,NS.vcard+'hasEmail'),phone:get(resource,NS.foaf+'phone'),includeAddress:!!address,sameAs:objects(data,resource,NS.owl+'sameAs').map(t=>t.value).join('\n'),exactMatch:objects(data,resource,NS.skos+'exactMatch').map(t=>t.value).join('\n'),creator:get(header,NS.dcterms+'creator'),documentVersion:get(header,NS.dcat+'version') || '1.0.0',created:get(header,NS.dcterms+'created'),modified:get(header,NS.dcterms+'modified'),source:objects(data,header,NS.dcterms+'source').map(t=>t.value).join('\n'),generated:get(header,NS.prov+'generatedAtTime')};
+  for (const [key,local] of Object.entries(ADDRESS_FIELDS)) values[key]=get(address,NS.vcard+local);
+  return {data,prefixes,resource,document:doc,header,address,values,issues:checkGraph(data,resource)};
+}
+function readForm() {
+  const values={resourceID:clean($('resourceID').value),includeAddress:$('includeAddress').checked};
+  for (const id of TEXT_IDS) values[id]=$(id).value;
+  return values;
+}
+function renderIssues(root,issues,title,success) {
+  root.replaceChildren(); root.hidden=false;
+  const box=document.createElement('div'), heading=document.createElement('h3');
+  box.className='alert '+(issues.length ? 'warn' : 'ok'); heading.textContent=title; box.append(heading);
+  if (issues.length) {
+    const ul=document.createElement('ul');
+    for (const issue of issues) { const li=document.createElement('li'); li.textContent=issue; ul.append(li); } box.append(ul);
+  } else { const p=document.createElement('p'); p.textContent=success; box.append(p); }
+  root.append(box);
+}
+function applyAddressVisibility() {
+  $('addressFields').hidden=!$('includeAddress').checked;
+  $('addressFields').disabled=!$('includeAddress').checked || loading;
+}
+function update(event) {
+  if (event) $('modified').value=nowUTC();
+  applyAddressVisibility();
+  const values=readForm(), issues=[];
+  $('resourceAddress').textContent=idValid(values.resourceID) ? NS.manreg+values.resourceID : 'Inserisci un ID locale valido.';
+  $('documentAddress').textContent=idValid(values.resourceID) ? NS.manreg+values.resourceID+'.ttl' : 'Inserisci un ID locale valido.';
+  if (!idValid(values.resourceID)) issues.push('ID locale: usa lettere, numeri, trattini o underscore, iniziando con una lettera o un numero.');
+  try {
+    const result=buildGraph(values,imported);
+    issues.push(...checkGraph(result.data,result.resource));
+    output=serializeGraph(result.data,imported?.prefixes);
+    new N3.Parser({format:'text/turtle'}).parse(output);
+  } catch (error) { output=''; issues.push('Impossibile generare un Turtle valido: '+error.message); }
+  $('turtleOutput').value=output;
+  ready=!issues.length && !loading;
+  $('copyBtn').disabled=$('downloadBtn').disabled=!ready;
+  $('heroState').textContent=loading ? 'caricamento' : ready ? 'pronto' : 'da compilare';
+  $('resourceID').setAttribute('aria-invalid',String(!idValid(values.resourceID)));
+  const paths={manufacturerName:NS.foaf+'name',website:NS.foaf+'homepage',email:NS.vcard+'hasEmail',phone:NS.foaf+'phone',sameAs:NS.owl+'sameAs',exactMatch:NS.skos+'exactMatch',creator:NS.dcterms+'creator',documentVersion:NS.dcat+'version',created:NS.dcterms+'created',generated:NS.prov+'generatedAtTime',source:NS.dcterms+'source'};
+  for (const [id,local] of Object.entries(ADDRESS_FIELDS)) paths[id]=NS.vcard+local;
+  for (const [id,path] of Object.entries(paths)) $(id).setAttribute('aria-invalid',String(issues.some(issue=>issue.startsWith(LABELS[path]+':'))));
+  renderIssues($('validationResult'),[...new Set(issues)],ready ? 'Controlli del modulo superati' : 'Completa o correggi i dati del modulo','Puoi copiare o scaricare il documento Turtle.');
+  $('exportStatus').textContent='';
+}
+function setFixedControls() {
+  const contact=one(propertyFor(DOC,NS.dcat+'contactPoint'),'node'), publisher=one(propertyFor(DOC,NS.dcterms+'publisher'),'node');
+  for (const [id,path] of [['fixedLicense',NS.dcterms+'license'],['fixedRights',NS.dcterms+'rights'],['fixedAccess',NS.dcterms+'accessRights'],['fixedConformance',NS.dcterms+'conformsTo']]) $(id).value=fixed(DOC,path).value;
+  $('fixedContact').value=fixed(contact,NS.vcard+'fn').value;
+  $('fixedEmail').value=fixed(contact,NS.vcard+'hasEmail').value;
+  $('fixedPublisher').value=fixed(publisher,NS.foaf+'name').value;
+  $('publisherROR').textContent='ROR incluso automaticamente: '+fixed(publisher,NS.owl+'sameAs').value;
+  $('heroVersion').textContent=objects(shapes,nn(NS.sapman),NS.dcat+'version')[0].value;
+}
+function showTab(button) {
+  for (const tab of document.querySelectorAll('[role="tab"]')) {
+    const active=tab===button, panel=$('panel-'+tab.dataset.tab);
+    tab.classList.toggle('active',active); tab.setAttribute('aria-selected',String(active)); tab.tabIndex=active ? 0 : -1;
+    panel.hidden=!active; panel.classList.toggle('active',active);
+  }
+}
+function newRecord() {
+  imported=null;
+  for (const id of ['resourceID',...TEXT_IDS]) $(id).value='';
+  while($('nameLanguage').options.length>2) $('nameLanguage').remove(2);
+  $('nameLanguage').value=''; $('includeAddress').checked=false; $('creator').value='https://orcid.org/0009-0000-9657-919X'; $('documentVersion').value='1.0.0';
+  $('created').value=$('modified').value=nowUTC();
+  $('importValidationResult').hidden=true;
+  $('importStatus').textContent='Compila una nuova scheda oppure importa un file Turtle con un solo manufacturer del registry.';
+  update();
+}
+function loadRecord(text,filename,expectedId=null) {
+  const record=parseRecord(text,filename,expectedId);
+  if (record.values.nameLanguage && record.values.nameLanguage!=='en' && ![...$('nameLanguage').options].some(o=>o.value===record.values.nameLanguage)) {
+    const option=document.createElement('option'); option.value=record.values.nameLanguage; option.textContent='Importato: @'+record.values.nameLanguage+' (non ammesso dal profilo)'; $('nameLanguage').append(option);
+  }
+  imported=record;
+  $('resourceID').value=record.values.resourceID;
+  for (const id of TEXT_IDS) $(id).value=record.values[id] || '';
+  $('includeAddress').checked=record.values.includeAddress; $('modified').value=nowUTC();
+  update();
+  renderIssues($('importValidationResult'),record.issues,'File originale: '+filename,'Il file originale supera i controlli del modulo, prima delle modifiche.');
+  $('importStatus').textContent='Caricato '+filename+'. '+(record.issues.length ? 'Il file originale presenta '+record.issues.length+' problemi: vedi Validazione. ' : 'Controlli sul file originale superati. ')+'I valori amministrativi fissi sono applicati alla scheda generata. Le proprieta aggiuntive sono conservate; un indirizzo rimosso viene eliminato se non e condiviso.'+(!record.values.created ? ' Data di creazione assente: compilala prima di esportare.' : '');
+}
+async function loadRequestedRecord() {
+  const params=new URLSearchParams(location.search), id=params.get('id'), requested=params.get('url');
+  if (id===null && requested===null) return;
+  if (id!==null && !idValid(id)) { $('importStatus').textContent='Caricamento non riuscito: ID locale non valido.'; return; }
+  let url;
+  try { url=new URL(requested!==null ? requested : NS.manreg+id+'.ttl'); if (!['http:','https:'].includes(url.protocol)) throw new Error('Usa un URL HTTP o HTTPS.'); }
+  catch (error) { $('importStatus').textContent='URL di importazione non valido: '+error.message; return; }
+  const controls=[...document.querySelectorAll('#panel-form input, #panel-form textarea, #panel-form select, #panel-form button')], prior=controls.map(control=>control.disabled);
+  const controller=new AbortController(), timeout=setTimeout(()=>controller.abort(),20000);
+  loading=true; controls.forEach(control=>{ control.disabled=true; }); update();
+  $('importStatus').textContent='Caricamento del manufacturer richiesto...';
+  try {
+    const response=await fetch(url.href,{headers:{Accept:'text/turtle,text/plain;q=0.9'},credentials:'omit',cache:'no-store',signal:controller.signal});
+    if (!response.ok) throw new Error('HTTP '+response.status);
+    loadRecord(await response.text(),decodeURIComponent(url.pathname.split('/').pop() || 'record.ttl'),id);
+  } catch (error) {
+    $('importStatus').textContent='Caricamento non riuscito: '+(error.name==='AbortError' ? 'tempo di attesa esaurito.' : error.message)+'. Puoi compilare una nuova scheda o importare un file locale.';
+  } finally { clearTimeout(timeout); loading=false; controls.forEach((control,index)=>{ control.disabled=prior[index]; }); update(); }
+}
+// Initialize form.
+try {
+  setFixedControls(); newRecord();
+  $('shapeStatus').textContent='Profilo manufacturer 1.0.0 incorporato e caricato. Come negli altri form, la libreria N3 richiede una connessione alla CDN.';
+  $('panel-form').addEventListener('input',event=>{ if(event.target.id!=='ttlUpload') update(event); });
+  $('includeAddress').addEventListener('change',update);
+  $('newBtn').addEventListener('click',()=>{ newRecord(); showTab($('tab-form')); $('resourceID').focus(); });
+  for (const button of document.querySelectorAll('[role="tab"]')) {
+    button.addEventListener('click',()=>showTab(button));
+    button.addEventListener('keydown',event=>{
+      const tabs=[...document.querySelectorAll('[role="tab"]')], index=tabs.indexOf(button);
+      const next=event.key==='ArrowRight' ? (index+1)%tabs.length : event.key==='ArrowLeft' ? (index+tabs.length-1)%tabs.length : event.key==='Home' ? 0 : event.key==='End' ? tabs.length-1 : -1;
+      if(next>=0) { event.preventDefault(); showTab(tabs[next]); tabs[next].focus(); }
+    });
+  }
+  $('uploadLabel').addEventListener('keydown',event=>{ if(event.key==='Enter' || event.key===' ') { event.preventDefault(); $('ttlUpload').click(); } });
+  $('ttlUpload').addEventListener('change',async event=>{
+    const file=event.target.files?.[0]; if(!file) return;
+    try { loadRecord(await file.text(),file.name); }
+    catch(error) { $('importStatus').textContent='Importazione non riuscita: '+error.message; renderIssues($('importValidationResult'),[error.message],'File non importato: '+file.name,''); }
+    finally { event.target.value=''; }
+  });
+  $('copyBtn').addEventListener('click',async ()=>{
+    if(!ready) return;
+    try { await navigator.clipboard.writeText(output); $('exportStatus').textContent='Turtle copiato.'; }
+    catch { showTab($('tab-turtle')); $('turtleOutput').focus(); $('turtleOutput').select(); $('exportStatus').textContent='Premi Ctrl+C per copiare il testo selezionato.'; }
+  });
+  $('downloadBtn').addEventListener('click',()=>{
+    if(!ready) return;
+    const url=URL.createObjectURL(new Blob([output],{type:'text/turtle;charset=utf-8'})), a=document.createElement('a');
+    a.href=url; a.download=clean($('resourceID').value)+'.ttl'; document.body.append(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000); $('exportStatus').textContent='Turtle scaricato.';
+  });
+  loadRequestedRecord();
+} catch(error) { $('shapeStatus').textContent='Impossibile inizializzare il modulo: '+error.message; $('shapeStatus').className='alert err'; }
+})();
+
+
+</script>
+</body>
+</html>
+
